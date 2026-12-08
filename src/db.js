@@ -295,8 +295,14 @@ let _seededChecked = false;
 export async function ensureSeeded(env) {
   if (_seededChecked) return;
   const db = env.DB;
+  const v2Marker = await db.prepare("SELECT value_json FROM site_settings WHERE key = 'seed_v2_flagship_profiles'").first();
+  if (v2Marker) {
+    _seededChecked = true;
+    return;
+  }
   const marker = await db.prepare("SELECT value_json FROM site_settings WHERE key = 'seed_v1_cf'").first();
   if (marker) {
+    await applyFlagshipV2Upgrade(db);
     _seededChecked = true;
     return;
   }
@@ -372,12 +378,14 @@ export async function ensureSeeded(env) {
       .run();
 
     const llPid = llPage.meta.last_row_id;
+    const llVid = parseVideoEmbed("https://www.youtube.com/watch?v=c9Wg6Cb_YlU");
     const llBlocks = [
       ["social", "Instagram", "@llinktr.com", "https://instagram.com", { platform: "instagram" }, "half"],
       ["social", "YouTube", "Resmi Rehberler", "https://youtube.com", { platform: "youtube" }, "half"],
       ["button", "%100 Ücretsiz Sayfanı Oluştur", "Kredi kartı yok · Filigran yok", "https://llinktr.com/kayit", { highlight: true, badge: "Ücretsiz" }, "full"],
       ["commerce", "Trendyol & Shopier Vitrin", "24+ Türkiye platform logosu hazır", "https://www.shopier.com", { store: "shopier" }, "full"],
-      ["image_card", "Bento Grid & Özel Tema Stüdyosu", "67+ hazır tema, canlı önizleme ve Özel CSS", "https://llinktr.com/kayit", { image_url: "/static/assets/images/card-design.jpg", cta: "Keşfet" }, "full"],
+      ["image_card", "Bento Grid & Özel Tema Stüdyosu", "68+ hazır tema, canlı önizleme ve Özel CSS", "https://llinktr.com/kayit", { image_url: "/static/assets/images/card-design.jpg", cta: "Keşfet" }, "full"],
+      ["video", "Modern Vitrin & UI/UX Tasarım Rehberi", "Adım adım sayfa tasarımı", llVid.watch_url, llVid, "full"],
       [
         "gallery",
         "Vitrin Örnekleri",
@@ -408,11 +416,11 @@ export async function ensureSeeded(env) {
     const selinPage = await db
       .prepare(
         `INSERT INTO pages (user_id, slug, title, bio, avatar_url, cover_url, theme_id, accent_color, text_color, button_style, button_radius, layout_mode, social_icons_json, social_position, social_style, header_style, font_pair, is_published, is_featured, views_count, created_at, updated_at)
-         VALUES (?, 'selin', 'Selin Kaya', ?, '/static/assets/images/avatar-selin.jpg', '/static/assets/images/cover-studio.jpg', 'cyber_lime', '#D6FF00', '#F8FAFC', 'neon', 'rounded', 'bento', ?, 'top', 'glass', 'banner', 'modern', 1, 1, 0, ?, ?)`
+         VALUES (?, 'selin', 'Selin Butik & Tasarım', ?, '/static/assets/images/logo-selin-butik.jpg', '/static/assets/images/showcase-butik.jpg', 'cyber_lime', '#D6FF00', '#F8FAFC', 'neon', 'rounded', 'bento', ?, 'top', 'glass', 'banner', 'modern', 1, 1, 0, ?, ?)`
       )
       .bind(
         selinId,
-        "Ürün Tasarımcısı & Kreatif Direktör. Tasarım sistemleri, Shopier dijital setler ve stüdyo notları.",
+        "E-Ticaret & Kreatif Vitrin: Seçkin koleksiyonlar, Shopier dijital setler ve Nişantaşı showroom.",
         JSON.stringify([
           { platform: "instagram", url: "https://instagram.com" },
           { platform: "x", url: "https://x.com" },
@@ -424,18 +432,19 @@ export async function ensureSeeded(env) {
       )
       .run();
     const selinPid = selinPage.meta.last_row_id;
-    const selinVid = parseVideoEmbed("https://www.youtube.com/watch?v=M7lc1UVf-VE");
+    const selinVid = parseVideoEmbed("https://www.youtube.com/watch?v=fQc0hJfkYUQ");
     const selinMap = parseMapEmbed("41.0493, 28.9942");
     selinMap.map_mode = "single";
     selinMap.locations = [{ name: "Showroom Konumu — Nişantaşı", query: "41.0493, 28.9942", lat: selinMap.lat, lng: selinMap.lng, color: "#EF4444", external_url: selinMap.external_url, embed_url: selinMap.embed_url }];
     const selinBlocks = [
       ["social", "Instagram", "@selinkaya.studio", "https://instagram.com", { platform: "instagram" }, "half"],
-      ["social", "Behance", "UI Portfolyosu", "https://behance.net", { platform: "behance" }, "half"],
-      ["button", "2026 UI Kit & Figma Sistemini İndir", "Ücretsiz bileşen kütüphanesi", "https://figma.com", { highlight: true, badge: "Yeni" }, "full"],
-      ["commerce", "Shopier Tasarım Mağazam", "Poster ve dijital şablonlar", "https://www.shopier.com", { store: "shopier" }, "full"],
-      ["video", "Tasarım Sürecim & Stüdyo Turu", "Haftalık ürün tasarımı incelemesi", selinVid.watch_url, selinVid, "full"],
+      ["social", "Behance", "UI & Koleksiyon", "https://behance.net", { platform: "behance" }, "half"],
+      ["button", "Yeni Sezon Lookbook & Dijital Setler", "Hızlı sipariş ve indirim kodu", "https://figma.com", { highlight: true, badge: "Yeni" }, "full"],
+      ["commerce", "Shopier Tasarım Mağazam", "Poster, kapsül parça ve şablonlar", "https://www.shopier.com", { store: "shopier" }, "full"],
+      ["image_card", "Nişantaşı Showroom Koleksiyonu", "Randevulu stil danışmanlığı & mağaza vitrini", "https://dribbble.com", { image_url: "/static/assets/images/showcase-butik.jpg", cta: "İncele" }, "full"],
+      ["video", "Butik E-Ticaret & Tasarım Sürecim", "Yeni sezon vitrin kurgusu", selinVid.watch_url, selinVid, "full"],
       ["map", "Showroom Konumu — Nişantaşı", "Teşvikiye Mah., Şişli / İstanbul", selinMap.external_url, selinMap, "full"],
-      ["contact", "Doğrudan İletişim", "Proje teklifi ve iş birlikleri", "mailto:selin@llinktr.com", { phone: "+90 532 555 01 44", email: "selin@llinktr.com", whatsapp: "+905325550144", address: "Teşvikiye Mah., Şişli / İstanbul" }, "full"],
+      ["contact", "Doğrudan İletişim", "Proje teklifi ve butik siparişleri", "mailto:selin@llinktr.com", { phone: "+90 532 555 01 44", email: "selin@llinktr.com", whatsapp: "+905325550144", address: "Teşvikiye Mah., Şişli / İstanbul" }, "full"],
     ];
     for (let i = 0; i < selinBlocks.length; i++) {
       const [bt, t, sub, u, cfg, sz] = selinBlocks[i];
@@ -449,11 +458,11 @@ export async function ensureSeeded(env) {
     const kaanPage = await db
       .prepare(
         `INSERT INTO pages (user_id, slug, title, bio, avatar_url, cover_url, theme_id, accent_color, text_color, button_style, button_radius, layout_mode, social_icons_json, is_published, is_featured, views_count, created_at, updated_at)
-         VALUES (?, 'kaan-dev', 'Kaan Demir — Dev', ?, '/static/assets/images/avatar-kaan.jpg', '/static/assets/images/cover-neon.jpg', 'neon_rings', '#D6FF00', '#F8FAFC', 'neon', 'rounded', 'bento', ?, 1, 1, 0, ?, ?)`
+         VALUES (?, 'kaan-dev', 'Kaan Demir — Stüdyo', ?, '/static/assets/images/logo-kaan-dev.jpg', '/static/assets/images/showcase-creator.jpg', 'neon_rings', '#D6FF00', '#F8FAFC', 'neon', 'rounded', 'bento', ?, 1, 1, 0, ?, ?)`
       )
       .bind(
         kaanId,
-        "Full-Stack Geliştirici & Açık Kaynak Üreticisi. Cloudflare Workers, WebGL ve yapay zekâ araçları.",
+        "İçerik Üreticisi & Full-Stack Geliştirici. YouTube teknoloji incelemeleri, açık kaynak SaaS kitleri ve podcast.",
         JSON.stringify([
           { platform: "github", url: "https://github.com" },
           { platform: "x", url: "https://x.com" },
@@ -465,11 +474,16 @@ export async function ensureSeeded(env) {
       )
       .run();
     const kaanPid = kaanPage.meta.last_row_id;
+    const kaanVid = parseVideoEmbed("https://www.youtube.com/watch?v=DHjqpvDnNGE");
     const kaanBlocks = [
       ["social", "GitHub", "@kaandemir — 42 Repo", "https://github.com", { platform: "github" }, "half"],
-      ["social", "X / Twitter", "Günlük yazılım notları", "https://x.com", { platform: "x" }, "half"],
-      ["button", "Açık Kaynak Araçlarım & SaaS Kiti", "Ücretsiz indir ve kullan", "https://github.com", { highlight: true, badge: "Popüler" }, "full"],
-      ["image_card", "Çalışma Masam & Donanım", "2026 geliştirici kurulumum", "https://github.com", { image_url: "/static/assets/images/card-workspace.jpg", cta: "Detaylar" }, "full"],
+      ["social", "X / Twitter", "Günlük teknoloji notları", "https://x.com", { platform: "x" }, "half"],
+      ["button", "2026 Üretici Ekipman & SaaS Kiti", "Tüm kurulum rehberi ücretsiz", "https://github.com", { highlight: true, badge: "Popüler" }, "full"],
+      ["image_card", "Çalışma Stüdyom & Kamera Kurulumu", "4K video ve podcast donanım listem", "https://github.com", { image_url: "/static/assets/images/showcase-creator.jpg", cta: "Detaylar" }, "full"],
+      ["video", "100 Saniyede Modern JavaScript", "Full-stack geliştirme notları", kaanVid.watch_url, kaanVid, "full"],
+      ["social", "YouTube", "Haftalık video incelemeler", "https://youtube.com", { platform: "youtube" }, "half"],
+      ["social", "LinkedIn", "İş & marka iş birlikleri", "https://linkedin.com", { platform: "linkedin" }, "half"],
+      ["contact", "Sponsorluk & Teknik Danışmanlık", "Hızlı iletişim kanalları", "mailto:kaan@llinktr.com", { email: "kaan@llinktr.com", phone: "+90 533 555 09 18", address: "Kadıköy, İstanbul" }, "full"],
     ];
     for (let i = 0; i < kaanBlocks.length; i++) {
       const [bt, t, sub, u, cfg, sz] = kaanBlocks[i];
@@ -483,11 +497,11 @@ export async function ensureSeeded(env) {
     const roastPage = await db
       .prepare(
         `INSERT INTO pages (user_id, slug, title, bio, avatar_url, cover_url, theme_id, accent_color, text_color, button_style, button_radius, layout_mode, social_icons_json, is_published, is_featured, views_count, created_at, updated_at)
-         VALUES (?, 'roastlab', 'RoastLab Kahve', ?, '/static/assets/images/avatar-roastlab.jpg', '/static/assets/images/cover-coffee.jpg', 'premium_coffee', '#F5C16C', '#FFF7ED', 'solid', 'rounded', 'list', ?, 1, 1, 0, ?, ?)`
+         VALUES (?, 'roastlab', 'RoastLab Nitelikli Kahve', ?, '/static/assets/images/logo-roastlab.jpg', '/static/assets/images/showcase-cafe.jpg', 'premium_coffee', '#F5C16C', '#FFF7ED', 'solid', 'rounded', 'list', ?, 1, 1, 0, ?, ?)`
       )
       .bind(
         kaanId,
-        "Kadıköy Moda'da haftalık taze kavrum nitelikli kahve çekirdekleri ve soğuk demlemeler.",
+        "Kadıköy Moda'da haftalık taze kavrum nitelikli kahve çekirdekleri, QR masa menüsü ve online çekirdek mağazası.",
         JSON.stringify([
           { platform: "instagram", url: "https://instagram.com" },
           { platform: "whatsapp", url: "https://wa.me/905335550199" },
@@ -502,10 +516,13 @@ export async function ensureSeeded(env) {
     roastMap.map_mode = "single";
     roastMap.locations = [{ name: "RoastLab Moda Şubesi", query: "40.9904, 29.0291", lat: roastMap.lat, lng: roastMap.lng, color: "#EF4444", external_url: roastMap.external_url, embed_url: roastMap.embed_url }];
     const roastBlocks = [
-      ["button", "Güncel Kahve & Tatlı Menüsü", "QR menüyü hemen aç", "https://llinktr.com", { highlight: true, badge: "Menü" }, "full"],
+      ["button", "Güncel Kahve & Tatlı QR Menüsü", "Masa menüsünü tek dokunuşla aç", "https://llinktr.com", { highlight: true, badge: "Menü" }, "full"],
       ["commerce", "Trendyol Çekirdek Mağazamız", "250g & 1kg taze kavrum paketler", "https://www.trendyol.com", { store: "trendyol" }, "full"],
+      ["image_card", "Etiyopya Yirgacheffe & Cold Brew", "Haftanın özel çekirdeği tadım notları", "https://instagram.com", { image_url: "/static/assets/images/showcase-cafe.jpg", cta: "Keşfet" }, "full"],
+      ["social", "Instagram", "@roastlab.moda", "https://instagram.com", { platform: "instagram" }, "half"],
+      ["social", "WhatsApp Sipariş", "Hızlı paket kahve", "https://wa.me/905335550199", { platform: "whatsapp" }, "half"],
       ["map", "RoastLab Moda Şubesi", "Caferağa Mah., Kadıköy / İstanbul", roastMap.external_url, roastMap, "full"],
-      ["contact", "Kafe İletişim & Çalışma Saatleri", "Her gün 08:30 – 22:30", "tel:+905335550199", { phone: "+90 533 555 01 99", email: "merhaba@roastlab.tr", address: "Moda Cad. No:42, Kadıköy" }, "full"],
+      ["contact", "Kafe İletişim & Çalışma Saatleri", "Her gün 08:30 – 22:30", "tel:+905335550199", { phone: "+90 533 555 01 99", email: "merhaba@roastlab.tr", whatsapp: "+905335550199", address: "Moda Cad. No:42, Kadıköy" }, "full"],
     ];
     for (let i = 0; i < roastBlocks.length; i++) {
       const [bt, t, sub, u, cfg, sz] = roastBlocks[i];
@@ -514,6 +531,9 @@ export async function ensureSeeded(env) {
         .bind(roastPid, bt, t, sub, u, JSON.stringify(cfg), sz, i + 1, now, now)
         .run();
     }
+
+    // Seed /@mera-sofra
+    await ensureMeraSofraPage(db, selinId, now);
 
     // Short links
     for (const [uid, code, orig, title] of [
@@ -557,5 +577,125 @@ export async function ensureSeeded(env) {
   }
 
   await db.prepare("INSERT OR IGNORE INTO site_settings (key, value_json, updated_at) VALUES ('seed_v1_cf', 'true', ?)").bind(now).run();
+  await db.prepare("INSERT OR IGNORE INTO site_settings (key, value_json, updated_at) VALUES ('seed_v2_flagship_profiles', 'true', ?)").bind(now).run();
   _seededChecked = true;
+}
+
+async function ensureMeraSofraPage(db, ownerId, now) {
+  const existing = await db.prepare("SELECT id FROM pages WHERE slug = 'mera-sofra'").first();
+  if (existing) return existing.id;
+
+  const meraRes = await db
+    .prepare(
+      `INSERT INTO pages (user_id, slug, title, bio, avatar_url, cover_url, theme_id, accent_color, text_color, button_style, button_radius, layout_mode, social_icons_json, social_position, social_style, header_style, font_pair, is_published, is_featured, views_count, created_at, updated_at)
+       VALUES (?, 'mera-sofra', 'Mera Sofra & Bistro', ?, '/static/assets/images/logo-mera-sofra.jpg', '/static/assets/images/showcase-restaurant.jpg', 'gold_lux', '#FBBF24', '#FFFBEB', 'outline', 'rounded', 'bento', ?, 'top', 'glass', 'banner', 'editorial', 1, 1, 0, ?, ?)`
+    )
+    .bind(
+      ownerId,
+      "Akdeniz mutfağı, odun fırını lezzetleri, online masa rezervasyonu ve Yemeksepeti hızlı sipariş.",
+      JSON.stringify([
+        { platform: "instagram", url: "https://instagram.com" },
+        { platform: "whatsapp", url: "https://wa.me/905325550888" },
+      ]),
+      now,
+      now
+    )
+    .run();
+  const meraPid = meraRes.meta.last_row_id;
+  const meraMap = parseMapEmbed("41.0422, 29.0072");
+  meraMap.map_mode = "single";
+  meraMap.locations = [{ name: "Mera Sofra Beşiktaş Şubesi", query: "41.0422, 29.0072", lat: meraMap.lat, lng: meraMap.lng, color: "#EF4444", external_url: meraMap.external_url, embed_url: meraMap.embed_url }];
+  const meraBlocks = [
+    ["button", "Akşam Yemeği Masa Rezervasyonu", "WhatsApp ile 30 saniyede masa ayırt", "https://wa.me/905325550888", { highlight: true, badge: "Rezervasyon" }, "full"],
+    ["commerce", "Yemeksepeti Online Sipariş", "Beşiktaş & Nişantaşı bölgesine sıcak teslimat", "https://www.yemeksepeti.com", { store: "yemeksepeti" }, "full"],
+    ["image_card", "Şefin Tadım Menüsü & Meze Sofrası", "Mevsimlik yerel ürünlerle günlük taze hazırlık", "https://instagram.com", { image_url: "/static/assets/images/showcase-restaurant.jpg", cta: "Menüyü Gör" }, "full"],
+    ["map", "Mera Sofra Beşiktaş Şubesi", "Sinanpaşa Mah., Beşiktaş / İstanbul", meraMap.external_url, meraMap, "full"],
+    ["contact", "Rezervasyon & Özel Etkinlikler", "Her gün 12:00 – 00:00", "tel:+905325550888", { phone: "+90 532 555 08 88", email: "rezervasyon@merasofra.tr", whatsapp: "+905325550888", address: "Ihlamurdere Cad. No:18, Beşiktaş" }, "full"],
+  ];
+  for (let i = 0; i < meraBlocks.length; i++) {
+    const [bt, t, sub, u, cfg, sz] = meraBlocks[i];
+    await db
+      .prepare("INSERT INTO blocks (page_id, block_type, title, subtitle, url, config_json, size, position, is_active, clicks_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)")
+      .bind(meraPid, bt, t, sub, u, JSON.stringify(cfg), sz, i + 1, now, now)
+      .run();
+  }
+  return meraPid;
+}
+
+async function applyFlagshipV2Upgrade(db) {
+  const now = utcNowIso();
+  const selinVid = parseVideoEmbed("https://www.youtube.com/watch?v=fQc0hJfkYUQ");
+  const kaanVid = parseVideoEmbed("https://www.youtube.com/watch?v=DHjqpvDnNGE");
+  const llVid = parseVideoEmbed("https://www.youtube.com/watch?v=c9Wg6Cb_YlU");
+
+  await db
+    .prepare("UPDATE pages SET title = 'Selin Butik & Tasarım', avatar_url = '/static/assets/images/logo-selin-butik.jpg', cover_url = '/static/assets/images/showcase-butik.jpg', is_published = 1, is_featured = 1, updated_at = ? WHERE slug = 'selin'")
+    .bind(now)
+    .run();
+  await db
+    .prepare("UPDATE pages SET title = 'Kaan Demir — Stüdyo', avatar_url = '/static/assets/images/logo-kaan-dev.jpg', cover_url = '/static/assets/images/showcase-creator.jpg', is_published = 1, is_featured = 1, updated_at = ? WHERE slug = 'kaan-dev'")
+    .bind(now)
+    .run();
+  await db
+    .prepare("UPDATE pages SET title = 'RoastLab Nitelikli Kahve', avatar_url = '/static/assets/images/logo-roastlab.jpg', cover_url = '/static/assets/images/showcase-cafe.jpg', is_published = 1, is_featured = 1, updated_at = ? WHERE slug = 'roastlab'")
+    .bind(now)
+    .run();
+
+  const selinRow = await db.prepare("SELECT id, user_id FROM pages WHERE slug = 'selin'").first();
+  if (selinRow) {
+    await db
+      .prepare("UPDATE blocks SET title = 'Butik E-Ticaret & Tasarım Sürecim', subtitle = 'Yeni sezon vitrin kurgusu', url = ?, config_json = ?, updated_at = ? WHERE page_id = ? AND block_type = 'video'")
+      .bind(selinVid.watch_url, JSON.stringify(selinVid), now, selinRow.id)
+      .run();
+    await ensureMeraSofraPage(db, selinRow.user_id, now);
+  }
+
+  const kaanRow = await db.prepare("SELECT id FROM pages WHERE slug = 'kaan-dev'").first();
+  if (kaanRow) {
+    await db
+      .prepare("UPDATE blocks SET url = 'https://github.com', config_json = ?, updated_at = ? WHERE page_id = ? AND block_type = 'image_card'")
+      .bind(JSON.stringify({ image_url: "/static/assets/images/showcase-creator.jpg", cta: "Detaylar" }), now, kaanRow.id)
+      .run();
+    const hasKaanVid = await db.prepare("SELECT id FROM blocks WHERE page_id = ? AND block_type = 'video'").bind(kaanRow.id).first();
+    if (hasKaanVid) {
+      await db
+        .prepare("UPDATE blocks SET title = '100 Saniyede Modern JavaScript', subtitle = 'Full-stack geliştirme notları', url = ?, config_json = ?, updated_at = ? WHERE id = ?")
+        .bind(kaanVid.watch_url, JSON.stringify(kaanVid), now, hasKaanVid.id)
+        .run();
+    } else {
+      const maxP = (await db.prepare("SELECT COALESCE(MAX(position), 0) AS mp FROM blocks WHERE page_id = ?").bind(kaanRow.id).first())?.mp || 4;
+      await db
+        .prepare("INSERT INTO blocks (page_id, block_type, title, subtitle, url, config_json, size, position, is_active, clicks_count, created_at, updated_at) VALUES (?, 'video', '100 Saniyede Modern JavaScript', 'Full-stack geliştirme notları', ?, ?, 'full', ?, 1, 0, ?, ?)")
+        .bind(kaanRow.id, kaanVid.watch_url, JSON.stringify(kaanVid), maxP + 1, now, now)
+        .run();
+    }
+  }
+
+  const llRow = await db.prepare("SELECT id FROM pages WHERE slug = 'llinktr'").first();
+  if (llRow) {
+    const hasLlVid = await db.prepare("SELECT id FROM blocks WHERE page_id = ? AND block_type = 'video'").bind(llRow.id).first();
+    if (hasLlVid) {
+      await db
+        .prepare("UPDATE blocks SET title = 'Modern Vitrin & UI/UX Tasarım Rehberi', subtitle = 'Adım adım sayfa tasarımı', url = ?, config_json = ?, updated_at = ? WHERE id = ?")
+        .bind(llVid.watch_url, JSON.stringify(llVid), now, hasLlVid.id)
+        .run();
+    } else {
+      const maxP = (await db.prepare("SELECT COALESCE(MAX(position), 0) AS mp FROM blocks WHERE page_id = ?").bind(llRow.id).first())?.mp || 6;
+      await db
+        .prepare("INSERT INTO blocks (page_id, block_type, title, subtitle, url, config_json, size, position, is_active, clicks_count, created_at, updated_at) VALUES (?, 'video', 'Modern Vitrin & UI/UX Tasarım Rehberi', 'Adım adım sayfa tasarımı', ?, ?, 'full', ?, 1, 0, ?, ?)")
+        .bind(llRow.id, llVid.watch_url, JSON.stringify(llVid), maxP + 1, now, now)
+        .run();
+    }
+  }
+
+  // Ensure no legacy YouTube test URLs survive anywhere
+  await db
+    .prepare("UPDATE blocks SET url = ?, config_json = ?, updated_at = ? WHERE block_type = 'video' AND (url LIKE '%M7lc1UVf-VE%' OR url LIKE '%aqz-KE-bpKQ%')")
+    .bind(llVid.watch_url, JSON.stringify(llVid), now)
+    .run();
+
+  await db
+    .prepare("INSERT OR IGNORE INTO site_settings (key, value_json, updated_at) VALUES ('seed_v2_flagship_profiles', 'true', ?)")
+    .bind(now)
+    .run();
 }

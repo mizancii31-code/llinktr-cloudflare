@@ -159,7 +159,7 @@ function renderFooter() {
           <span class="badge badge-lime">%100 Ücretsiz</span>
         </a>
         <p class="footer-brand-desc">
-          Tek bio bağlantısında Bento vitrin, 67+ hazır tema, akıllı kısa link oluşturma, vektörel QR stüdyosu ve 24+ Türkiye mağaza kısayolu. Filigransız ve sınırsız.
+          Tek bio bağlantısında Bento vitrin, 68+ hazır tema, akıllı kısa link oluşturma, vektörel QR stüdyosu ve 24+ Türkiye mağaza kısayolu. Filigransız ve sınırsız.
         </p>
       </div>
       <div class="footer-col">
@@ -692,6 +692,53 @@ export function renderLandingPage({
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="sector-grid" data-stagger-group>
+        <article class="sector-card stagger-row" style="--stagger-idx:0;">
+          <div class="sector-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </span>
+            <span class="badge badge-lime">E-Ticaret &amp; Butik</span>
+          </div>
+          <h3>Mağaza &amp; Pazaryeri Vitrini</h3>
+          <p>Trendyol, Shopier, Hepsiburada ve Dolap bağlantalarını gerçek marka logoları ve özel ürün bannerlarıyla sun.</p>
+          <a class="btn btn-outline btn-sm" href="/kayit">Mağaza Vitrini Kur →</a>
+        </article>
+        <article class="sector-card stagger-row" style="--stagger-idx:1;">
+          <div class="sector-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+            <span class="badge badge-lime">Çok Şubeli İşletme</span>
+          </div>
+          <h3>Renkli Pinli Şube Haritası</h3>
+          <p>Tüm şubelerini tek interaktif haritada özel pin renkleriyle göster; müşterin tek dokunuşla yol tarifi alsın.</p>
+          <a class="btn btn-outline btn-sm" href="/kayit">Harita Bloğu Ekle →</a>
+        </article>
+        <article class="sector-card stagger-row" style="--stagger-idx:2;">
+          <div class="sector-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            </span>
+            <span class="badge badge-lime">Kafe &amp; Portfolyo</span>
+          </div>
+          <h3>QR Menü &amp; 4’lü Galeri</h3>
+          <p>Kaydırmalı veya 2×2 galeri bloklarıyla ürünlerini sergile, özel renkli SVG QR kodunu masalara indir.</p>
+          <a class="btn btn-outline btn-sm" href="/qr">QR Stüdyoyu Aç →</a>
+        </article>
+        <article class="sector-card stagger-row" style="--stagger-idx:3;">
+          <div class="sector-head">
+            <span class="feature-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </span>
+            <span class="badge badge-lime">Üretici &amp; Ajans</span>
+          </div>
+          <h3>Video, Müzik &amp; Canlı Analitik</h3>
+          <p>YouTube videolarını doğrudan sayfa içinde oynat, gerçek zamanlı tıklama ve şehir bazlı trafiği izle.</p>
+          <a class="btn btn-outline btn-sm" href="/kayit">Ücretsiz Başla →</a>
+        </article>
       </div>
     </div>
   </section>

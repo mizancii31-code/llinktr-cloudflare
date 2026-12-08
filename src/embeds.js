@@ -93,6 +93,61 @@ export function parseVideoEmbed(rawUrl) {
   throw new Error("Yalnızca YouTube ve Vimeo bağlantıları desteklenir.");
 }
 
+const ALLOWED_SHORT_MAP_HOSTS = new Set(["maps.app.goo.gl", "goo.gl", "g.co"]);
+
+function isPublicHostname(host) {
+  const h = String(host || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return false;
+  if (h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return false;
+  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [, a, b] = ipv4.map(Number);
+    if (a === 0 || a === 10 || a === 127) return false;
+    if (a === 169 && b === 254) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false;
+  }
+  return true;
+}
+
+export async function resolveShortMapUrl(shortUrl) {
+  let current = String(shortUrl || "").trim();
+  let parsed;
+  try {
+    parsed = new URL(current);
+  } catch {
+    return current;
+  }
+  const initHost = parsed.hostname.toLowerCase();
+  if (!["http:", "https:"].includes(parsed.protocol) || !ALLOWED_SHORT_MAP_HOSTS.has(initHost) || !isPublicHostname(initHost)) {
+    return current;
+  }
+  for (let hop = 0; hop < 4; hop++) {
+    try {
+      const resp = await fetch(current, {
+        method: "HEAD",
+        redirect: "manual",
+        headers: { "User-Agent": "llinktr-map-resolver/1.0" },
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        const loc = resp.headers.get("location");
+        if (!loc) break;
+        const nextUrl = new URL(loc, current);
+        if (!["http:", "https:"].includes(nextUrl.protocol) || !isPublicHostname(nextUrl.hostname)) {
+          return current;
+        }
+        current = nextUrl.toString();
+        continue;
+      }
+      break;
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
 export function parseMapEmbed(rawLocation) {
   const text = String(rawLocation || "").trim();
   if (!text) throw new Error("Konum, koordinat (enlem,boylam), Google Haritalar linki veya adres girin.");

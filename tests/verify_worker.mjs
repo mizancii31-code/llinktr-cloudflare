@@ -58,13 +58,20 @@ async function run() {
   // 1. Health & SSR pages
   const ssrChecks = [
     ["/health", 200, '"status":"ok"'],
-    ["/", 200, "hero-phone-screen"],
-    ["/@llinktr", 200, "@llinktr"],
+    ["/", 200, "sektor-vitrin"],
+    ["/", 200, "Sektörel Örnek Profiller"],
+    ["/@llinktr", 200, "c9Wg6Cb_YlU"],
+    ["/@selin", 200, "logo-selin-butik.jpg"],
+    ["/@selin", 200, "fQc0hJfkYUQ"],
+    ["/@kaan-dev", 200, "logo-kaan-dev.jpg"],
+    ["/@kaan-dev", 200, "DHjqpvDnNGE"],
+    ["/@roastlab", 200, "logo-roastlab.jpg"],
     ["/@roastlab", 200, "ll-leaflet-map"],
-    ["/@selin", 200, "Selin Kaya"],
+    ["/@mera-sofra", 200, "logo-mera-sofra.jpg"],
+    ["/@mera-sofra", 200, "Mera Sofra &amp; Bistro"],
     ["/hakkimizda", 200, "llinktr.com"],
     ["/blog", 200, "blog-card"],
-    ["/yardim", 200, "help-card"],
+    ["/yardim", 200, "?v=8"],
     ["/iletisim", 200, "contact-topic-bar"],
     ["/qr", 200, "qr-preview-img"],
     ["/kisaltici", 200, "shortener-form"],
@@ -72,6 +79,8 @@ async function run() {
     ["/sitemap.xml", 200, "<urlset"],
     ["/@llinktr/qr.svg", 200, "<svg"],
     ["/static/assets/logos/phone.png", 200, ""],
+    ["/static/assets/images/logo-mera-sofra.jpg", 200, ""],
+    ["/static/assets/themes/bg-marble.jpg", 200, ""],
   ];
 
   for (const [path, expectedStatus, needle] of ssrChecks) {
@@ -80,6 +89,9 @@ async function run() {
     if (needle) {
       const text = await res.text();
       assert(text.includes(needle), `${path} missing expected content: ${needle}`);
+      if (path.startsWith("/@")) {
+        assert(!text.includes("M7lc1UVf-VE") && !text.includes("aqz-KE-bpKQ"), `${path} still contains legacy test video ID!`);
+      }
     } else {
       await res.arrayBuffer();
     }

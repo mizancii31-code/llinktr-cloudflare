@@ -24,6 +24,7 @@ import {
   normalizeUsername,
   parseCookies,
   randomHex,
+  RESERVED_SLUGS,
   sanitizeCustomCss,
   SESSION_COOKIE_NAME,
   timingSafeEqual,
@@ -46,7 +47,7 @@ import {
   resolvePageTheme,
   TR_CITIES,
 } from "./db.js";
-import { parseMapEmbed, parseMapLocations, parseVideoEmbed, validatePinColor } from "./embeds.js";
+import { parseMapEmbed, parseMapLocations, parseVideoEmbed, resolveShortMapUrl, validatePinColor } from "./embeds.js";
 import { generateQrSvg } from "./qr.js";
 import {
   renderAboutPage,
@@ -235,7 +236,7 @@ const CSP_HEADER = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://maps.google.com https://www.google.com https://www.openstreetmap.org",
   "connect-src 'self'",
   "base-uri 'self'",
@@ -376,7 +377,7 @@ function normalizeSocialTarget(platform, rawTarget) {
   return validateSafeUrl(raw, { allowEmpty: false });
 }
 
-function prepareBlockFields(blockType, title, subtitle, url, size, config = {}) {
+async function prepareBlockFields(blockType, title, subtitle, url, size, config = {}) {
   if (!BLOCK_TYPE_LABELS[blockType]) {
     throw new ApiError(400, "Desteklenmeyen blok türü.");
   }
@@ -482,7 +483,18 @@ function prepareBlockFields(blockType, title, subtitle, url, size, config = {}) 
       const rawLocs = cfg.locations;
       const mapMode = String(cfg.map_mode || "").trim().toLowerCase();
       if (Array.isArray(rawLocs) && rawLocs.length > 0) {
-        const locs = parseMapLocations(rawLocs, cleanTitle);
+        const expandedLocs = await Promise.all(
+          rawLocs.slice(0, 12).map(async (it) => {
+            if (!it || typeof it !== "object") return it;
+            const q = String(it.query || it.url || "").trim();
+            if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co)\//i.test(q)) {
+              const resolvedQ = await resolveShortMapUrl(q);
+              return { ...it, query: resolvedQ };
+            }
+            return it;
+          })
+        );
+        const locs = parseMapLocations(expandedLocs, cleanTitle);
         const first = locs[0];
         cleanUrl = first.external_url;
         cleanCfg = {
@@ -497,7 +509,10 @@ function prepareBlockFields(blockType, title, subtitle, url, size, config = {}) 
           external_url: first.external_url,
         };
       } else {
-        const locInput = String(cfg.query || url || cleanSubtitle || cleanTitle);
+        let locInput = String(cfg.query || url || cleanSubtitle || cleanTitle);
+        if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co)\//i.test(locInput)) {
+          locInput = await resolveShortMapUrl(locInput);
+        }
         const pinCol = validatePinColor(cfg.pin_color, "#EF4444");
         const mapInfo = parseMapEmbed(locInput);
         cleanUrl = mapInfo.external_url;
@@ -622,7 +637,13 @@ async function routeRequest(request, env, ctx) {
   // 1. Workers Static Assets (/static/* & /favicon.ico)
   if (path.startsWith("/static/")) {
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      if (path.startsWith("/static/assets/help/")) {
+        const h = new Headers(assetRes.headers);
+        h.set("Cache-Control", "public, max-age=300, must-revalidate");
+        return new Response(assetRes.body, { status: assetRes.status, statusText: assetRes.statusText, headers: h });
+      }
+      return assetRes;
     }
     return new Response("Static assets binding missing.", { status: 404 });
   }
@@ -1592,7 +1613,7 @@ async function handleApi(path, method, request, url, env, db) {
   // --- Blocks ---
   const createBlockHelper = async (pageId, userId, btype, title, subtitle, targetUrl, size, cfg, isActive = true) => {
     await getOwnedPageOr404(db, pageId, userId);
-    const { cleanTitle, cleanSubtitle, cleanUrl, cleanSize, cleanCfg } = prepareBlockFields(btype, title, subtitle, targetUrl, size, cfg);
+    const { cleanTitle, cleanSubtitle, cleanUrl, cleanSize, cleanCfg } = await prepareBlockFields(btype, title, subtitle, targetUrl, size, cfg);
     const stats = await db.prepare("SELECT COUNT(*) AS cnt, COALESCE(MAX(position), 0) AS max_pos FROM blocks WHERE page_id = ?").bind(pageId).first();
     if (Number(stats?.cnt || 0) >= MAX_BLOCKS_PER_PAGE) {
       throw new ApiError(400, `Bir sayfaya en fazla ${MAX_BLOCKS_PER_PAGE} blok ekleyebilirsiniz.`);
@@ -1668,7 +1689,7 @@ async function handleApi(path, method, request, url, env, db) {
     const existing = parseBlockRow(row);
     const body = await readJsonBody(request);
 
-    const { cleanTitle, cleanSubtitle, cleanUrl, cleanSize, cleanCfg } = prepareBlockFields(
+    const { cleanTitle, cleanSubtitle, cleanUrl, cleanSize, cleanCfg } = await prepareBlockFields(
       existing.block_type,
       body.title !== undefined && body.title !== null ? body.title : existing.title,
       body.subtitle !== undefined && body.subtitle !== null ? body.subtitle : existing.subtitle,
@@ -1799,7 +1820,7 @@ async function handleApi(path, method, request, url, env, db) {
       if (!b || typeof b !== "object") continue;
       try {
         const bt = String(b.block_type || "button");
-        const { cleanTitle, cleanSubtitle, cleanUrl, cleanSize, cleanCfg } = prepareBlockFields(
+        const { cleanTitle, cleanSubtitle, cleanUrl, cleanSize, cleanCfg } = await prepareBlockFields(
           bt,
           b.title || "",
           b.subtitle || "",
@@ -2054,12 +2075,16 @@ async function handleApi(path, method, request, url, env, db) {
 
     let code = "";
     if (customCode) {
+      if (RESERVED_SLUGS.has(customCode)) {
+        throw new ApiError(400, `'${customCode}' sistem tarafından ayrılmış bir kısa koddur.`);
+      }
       const dup = await db.prepare("SELECT 1 FROM short_links WHERE code = ?").bind(customCode).first();
       if (dup) throw new ApiError(409, "Bu kısa kod zaten kullanımda.");
       code = customCode;
     } else {
       for (let i = 0; i < 8; i++) {
         const cand = randomHex(3);
+        if (RESERVED_SLUGS.has(cand)) continue;
         const dup = await db.prepare("SELECT 1 FROM short_links WHERE code = ?").bind(cand).first();
         if (!dup) {
           code = cand;
