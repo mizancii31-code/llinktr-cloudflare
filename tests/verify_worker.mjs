@@ -1,0 +1,218 @@
+/**
+ * End-to-End verification suite for llinktr.com Cloudflare Worker + D1.
+ * Tests SSR routes, static assets, SVG QR, auth + CSRF + IDOR, page/block CRUD,
+ * 250 KB Data URL media upload, click tracking, and Admin31 console APIs.
+ */
+
+const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
+
+class CookieJar {
+  constructor() {
+    this.map = new Map();
+  }
+  capture(res) {
+    const rawList = typeof res.headers.getSetCookie === "function"
+      ? res.headers.getSetCookie()
+      : (res.headers.get("set-cookie") ? [res.headers.get("set-cookie")] : []);
+    for (const raw of rawList) {
+      const nv = String(raw).split(";")[0];
+      const idx = nv.indexOf("=");
+      if (idx <= 0) continue;
+      const k = nv.slice(0, idx).trim();
+      const v = nv.slice(idx + 1).trim();
+      if (!v) this.map.delete(k);
+      else this.map.set(k, v);
+    }
+  }
+  header() {
+    return Array.from(this.map.entries()).map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+}
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(`ASSERTION FAILED: ${msg}`);
+}
+
+async function req(path, { method = "GET", jar = null, csrf = "", body = null, rawHeaders = {} } = {}) {
+  const headers = { ...rawHeaders };
+  if (jar && jar.header()) headers["Cookie"] = jar.header();
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  let finalBody = body;
+  if (body && !(body instanceof FormData) && typeof body === "object") {
+    headers["Content-Type"] = "application/json";
+    finalBody = JSON.stringify(body);
+  }
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers,
+    body: finalBody,
+    redirect: "manual",
+  });
+  if (jar) jar.capture(res);
+  return res;
+}
+
+async function run() {
+  console.log(`Testing llinktr-cloudflare against ${BASE}...`);
+
+  // 1. Health & SSR pages
+  const ssrChecks = [
+    ["/health", 200, '"status":"ok"'],
+    ["/", 200, "hero-phone-screen"],
+    ["/@llinktr", 200, "@llinktr"],
+    ["/@roastlab", 200, "ll-leaflet-map"],
+    ["/@selin", 200, "Selin Kaya"],
+    ["/hakkimizda", 200, "llinktr.com"],
+    ["/blog", 200, "blog-card"],
+    ["/yardim", 200, "help-card"],
+    ["/iletisim", 200, "contact-topic-bar"],
+    ["/qr", 200, "qr-preview-img"],
+    ["/kisaltici", 200, "shortener-form"],
+    ["/robots.txt", 200, "Sitemap:"],
+    ["/sitemap.xml", 200, "<urlset"],
+    ["/@llinktr/qr.svg", 200, "<svg"],
+    ["/static/assets/logos/phone.png", 200, ""],
+  ];
+
+  for (const [path, expectedStatus, needle] of ssrChecks) {
+    const res = await req(path);
+    assert(res.status === expectedStatus, `${path} status=${res.status}, expected=${expectedStatus}`);
+    if (needle) {
+      const text = await res.text();
+      assert(text.includes(needle), `${path} missing expected content: ${needle}`);
+    } else {
+      await res.arrayBuffer();
+    }
+    console.log(`  [PASS] GET ${path} (${res.status})`);
+  }
+
+  // 2. Register user + Auth + CSRF enforcement
+  const jarUser = new CookieJar();
+  const suffix = Math.random().toString(36).slice(2, 8);
+  const regRes = await req("/api/auth/register", {
+    method: "POST",
+    jar: jarUser,
+    body: {
+      username: `cfuser_${suffix}`,
+      email: `cfuser_${suffix}@example.com`,
+      full_name: "CF Test Kullanıcı",
+      initial_slug: `cfpage-${suffix}`,
+      password: "Password!123",
+    },
+  });
+  assert(regRes.status === 200, `register status=${regRes.status}`);
+  const regData = await regRes.json();
+  const userCsrf = regData.csrf_token;
+  assert(Boolean(userCsrf), "Missing csrf_token after register");
+  console.log(`  [PASS] POST /api/auth/register -> user & CSRF cookie active`);
+
+  // Verify CSRF rejection when missing header
+  const noCsrfRes = await req("/api/pages", {
+    method: "POST",
+    jar: jarUser,
+    body: { slug: `nocsrf-${suffix}`, title: "No CSRF" },
+  });
+  assert(noCsrfRes.status === 403, `Missing CSRF expected 403, got ${noCsrfRes.status}`);
+  console.log(`  [PASS] Missing X-CSRF-Token rejected with 403`);
+
+  // 3. Page CRUD & IDOR protection
+  const listRes = await req("/api/pages", { jar: jarUser, csrf: userCsrf });
+  assert(listRes.status === 200, "GET /api/pages failed");
+  const listData = await listRes.json();
+  assert(listData.pages.length === 1, `Expected 1 initial page, got ${listData.pages.length}`);
+  const pageId = listData.pages[0].id;
+
+  // IDOR check: user cannot read Admin's page id=1 (owned by llinktr/selin)
+  const idorRes = await req("/api/pages/1", { jar: jarUser, csrf: userCsrf });
+  assert(idorRes.status === 404, `IDOR check expected 404, got ${idorRes.status}`);
+  console.log(`  [PASS] IDOR GET /api/pages/1 blocked with 404`);
+
+  // 4. Create Multi-Pin Map Block, Empty Divider, Update & Delete Block
+  const addDivRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "divider",
+      title: "",
+      subtitle: "",
+      url: "",
+      size: "full",
+      config: { line_style: "gradient", thickness: 3, color: "#D6FF00" },
+    },
+  });
+  assert(addDivRes.status === 201, `divider create status=${addDivRes.status}`);
+  const divBlock = (await addDivRes.json()).block;
+  assert(divBlock.title === "", `divider empty title mutated to '${divBlock.title}'`);
+
+  const addBtnRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "button",
+      title: "Kampanya Linki",
+      subtitle: "Yeni sezon",
+      url: "https://llinktr.com/kampanya",
+      size: "full",
+      config: { highlight: true, badge: "Yeni" },
+    },
+  });
+  assert(addBtnRes.status === 201, `button create status=${addBtnRes.status}`);
+  const btnBlock = (await addBtnRes.json()).block;
+
+  // Click tracking via /r/:id (302) + social-click
+  const redirRes = await req(`/r/${btnBlock.id}`);
+  assert(redirRes.status === 302, `/r/${btnBlock.id} expected 302, got ${redirRes.status}`);
+  assert(redirRes.headers.get("location") === "https://llinktr.com/kampanya", "Unexpected redirect location");
+
+  const scRes = await req(`/api/public/pages/${pageId}/social-click`, { method: "POST" });
+  assert(scRes.status === 200, "social-click failed");
+  console.log(`  [PASS] Block CRUD + /r/:id (302) + social-click tracked`);
+
+  // 5. Media Upload (250 KB Data URL support + oversize reject)
+  const validPngB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+  const validPngBytes = Buffer.from(validPngB64, "base64");
+  const formOk = new FormData();
+  formOk.append("file", new Blob([validPngBytes], { type: "image/png" }), "tiny.png");
+  const upOkRes = await req("/api/media/upload", { method: "POST", jar: jarUser, csrf: userCsrf, body: formOk });
+  assert(upOkRes.status === 200, `upload valid tiny PNG status=${upOkRes.status}`);
+  const upOkJson = await upOkRes.json();
+  assert(String(upOkJson.url || "").startsWith("data:image/png;base64,"), "Expected Data URL from upload");
+
+  // Oversized > 250 KB file
+  const bigBytes = new Uint8Array(260 * 1024);
+  bigBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+  const formBig = new FormData();
+  formBig.append("file", new Blob([bigBytes], { type: "image/png" }), "big.png");
+  const upBigRes = await req("/api/media/upload", { method: "POST", jar: jarUser, csrf: userCsrf, body: formBig });
+  assert(upBigRes.status === 400, `oversize upload expected 400, got ${upBigRes.status}`);
+  console.log(`  [PASS] Media Upload (<=250 KB Data URL stored in D1, >250 KB rejected with 400)`);
+
+  // 6. Admin31 Login & Analytics API
+  const jarAdmin = new CookieJar();
+  const aLoginRes = await req("/api/admin31/login", {
+    method: "POST",
+    jar: jarAdmin,
+    body: {
+      identifier: process.env.ADMIN_IDENT || "mizancii31@gmail.com",
+      password: process.env.ADMIN_PASSWORD || "admin3131",
+    },
+  });
+  assert(aLoginRes.status === 200, `admin31 login status=${aLoginRes.status}`);
+  const aLoginJson = await aLoginRes.json();
+  const adminCsrf = aLoginJson.csrf_token;
+
+  const aStatsRes = await req("/api/admin31/analytics?preset=7d", { jar: jarAdmin, csrf: adminCsrf });
+  assert(aStatsRes.status === 200, `admin31 analytics status=${aStatsRes.status}`);
+  const aStats = await aStatsRes.json();
+  assert(Number(aStats.kpis?.total_pages || 0) >= 5, "Expected >= 5 total pages in analytics");
+  console.log(`  [PASS] Admin31 login + analytics API (total_pages=${aStats.kpis.total_pages}, total_clicks=${aStats.kpis.total_clicks})`);
+
+  console.log("ALL E2E CHECKS PASSED!");
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,16 @@
+{
+  "name": "llinktr-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "llinktr.com — %100 Ücretsiz Bio-Link, Link Kısaltıcı & QR Stüdyo (Cloudflare Workers + D1)",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute llinktr-db --local --file=./schema-d1.sql",
+    "db:remote": "wrangler d1 execute llinktr-db --remote --file=./schema-d1.sql",
+    "test": "node tests/verify_worker.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.16.0"
+  }
+}

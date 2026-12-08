@@ -1,0 +1,158 @@
+/* Public Profile Interactions: Share+QR Modal, Reliable Click Beacons, Multi-Map Selector & Gallery Slider/Autoplay */
+(function () {
+  "use strict";
+
+  const shareOpenBtn = document.getElementById("pub-share-open");
+  const shareModal = document.getElementById("pub-qr-modal");
+  const shareCloseBtn = document.getElementById("pub-qr-close");
+  const nativeShareBtn = document.getElementById("pub-native-share");
+  const copyUrlBtn = document.getElementById("pub-copy-url");
+
+  function openModal() {
+    if (shareModal) shareModal.classList.remove("hidden");
+  }
+
+  function closeModal() {
+    if (shareModal) shareModal.classList.add("hidden");
+  }
+
+  if (shareOpenBtn && shareModal) {
+    shareOpenBtn.addEventListener("click", openModal);
+  }
+  if (shareCloseBtn && shareModal) {
+    shareCloseBtn.addEventListener("click", closeModal);
+    shareModal.addEventListener("click", function (e) {
+      if (e.target === shareModal) closeModal();
+    });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeModal();
+  });
+
+  async function copyText(val) {
+    try {
+      await navigator.clipboard.writeText(val);
+      window.LL.showToast("Bağlantı panoya kopyalandı.", "success");
+    } catch (_err) {
+      window.LL.showToast(val);
+    }
+  }
+
+  if (copyUrlBtn) {
+    copyUrlBtn.addEventListener("click", function () {
+      copyText(copyUrlBtn.getAttribute("data-url") || window.location.href);
+    });
+  }
+
+  if (nativeShareBtn) {
+    nativeShareBtn.addEventListener("click", async function () {
+      const targetUrl = (copyUrlBtn && copyUrlBtn.getAttribute("data-url")) || window.location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: document.title, url: targetUrl });
+          return;
+        } catch (_err) {}
+      }
+      await copyText(targetUrl);
+    });
+  }
+
+  document.querySelectorAll("[data-copy-text]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      copyText(btn.getAttribute("data-copy-text") || "");
+    });
+  });
+
+  function sendClickPing(endpoint) {
+    if (navigator.sendBeacon) {
+      try {
+        if (navigator.sendBeacon(endpoint, new Blob([], { type: "text/plain" }))) return;
+      } catch (_e) {}
+    }
+    fetch(endpoint, { method: "POST", keepalive: true }).catch(function () {});
+  }
+
+  // Delegate so Leaflet dynamically opened popups with [data-track-block] are tracked reliably too!
+  document.addEventListener("click", function (e) {
+    const blockTarget = e.target.closest("[data-track-block]");
+    if (blockTarget) {
+      const bid = blockTarget.getAttribute("data-track-block");
+      if (bid) sendClickPing("/api/public/blocks/" + encodeURIComponent(bid) + "/click");
+      return;
+    }
+    const socialTarget = e.target.closest("[data-track-social]");
+    if (socialTarget) {
+      const pid = socialTarget.getAttribute("data-track-social");
+      if (pid) sendClickPing("/api/public/pages/" + encodeURIComponent(pid) + "/social-click");
+    }
+  });
+
+  // Multi-Location Map "Haritada Aç ▾" dropdown sheet toggle
+  document.querySelectorAll("[data-map-sheet-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const bid = btn.getAttribute("data-map-sheet-toggle");
+      const sheet = document.querySelector('[data-map-sheet="' + bid + '"]');
+      if (!sheet) return;
+      const isHidden = sheet.classList.toggle("hidden");
+      btn.setAttribute("aria-expanded", String(!isHidden));
+    });
+  });
+
+  // Interactive Gallery Sliders (Prev/Next, Dots, 3/5/10s Smooth Autoplay)
+  document.querySelectorAll(".bio-gallery-card[data-gal-card]").forEach(function (card) {
+    const gid = card.getAttribute("data-gal-card");
+    const track = card.querySelector('[data-gal-track="' + gid + '"]');
+    if (!track) return;
+    const slides = Array.from(track.querySelectorAll(".bio-gallery-slide"));
+    if (slides.length <= 1) return;
+
+    const dots = Array.from(card.querySelectorAll("[data-gal-dot]"));
+    let activeIdx = 0;
+
+    function syncDots(idx) {
+      activeIdx = ((idx % slides.length) + slides.length) % slides.length;
+      dots.forEach(function (d, i) {
+        d.classList.toggle("active", i === activeIdx);
+      });
+    }
+
+    function goToSlide(idx) {
+      syncDots(idx);
+      const target = slides[activeIdx];
+      if (!target) return;
+      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: "smooth" });
+    }
+
+    card.querySelectorAll("[data-gal-prev]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        goToSlide(activeIdx - 1);
+      });
+    });
+    card.querySelectorAll("[data-gal-next]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        goToSlide(activeIdx + 1);
+      });
+    });
+    dots.forEach(function (dot) {
+      dot.addEventListener("click", function () {
+        goToSlide(Number(dot.getAttribute("data-gal-dot") || 0));
+      });
+    });
+
+    const autoSec = Number(card.getAttribute("data-gal-autoplay") || 0);
+    if (autoSec > 0) {
+      let timer = setInterval(function () {
+        goToSlide(activeIdx + 1);
+      }, autoSec * 1000);
+      card.addEventListener("pointerenter", function () {
+        clearInterval(timer);
+      });
+      card.addEventListener("pointerleave", function () {
+        clearInterval(timer);
+        timer = setInterval(function () {
+          goToSlide(activeIdx + 1);
+        }, autoSec * 1000);
+      });
+    }
+  });
+})();
