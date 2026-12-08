@@ -2003,10 +2003,21 @@ async function handleApi(path, method, request, url, env, db) {
     }
 
     const filename = `u${user.id}-${randomHex(6)}`;
-    await db
-      .prepare("INSERT INTO user_uploads (user_id, filename, url, label, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(user.id, filename, dataUrl, `Yüklemem (${origName})`, utcNowIso())
-      .run();
+    const existingUpload = await db
+      .prepare("SELECT id FROM user_uploads WHERE user_id = ? AND url = ?")
+      .bind(user.id, dataUrl)
+      .first();
+    if (existingUpload) {
+      await db
+        .prepare("UPDATE user_uploads SET label = ?, created_at = ? WHERE id = ?")
+        .bind(`Yüklemem (${origName})`, utcNowIso(), existingUpload.id)
+        .run();
+    } else {
+      await db
+        .prepare("INSERT INTO user_uploads (user_id, filename, url, label, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(user.id, filename, dataUrl, `Yüklemem (${origName})`, utcNowIso())
+        .run();
+    }
     return jsonResponse({ ok: true, url: dataUrl });
   }
 
