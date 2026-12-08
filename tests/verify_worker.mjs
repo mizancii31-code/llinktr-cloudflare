@@ -139,6 +139,19 @@ async function run() {
   assert(idorRes.status === 404, `IDOR check expected 404, got ${idorRes.status}`);
   console.log(`  [PASS] IDOR GET /api/pages/1 blocked with 404`);
 
+  // Appearance PATCH regression check: header_style & bg_effect
+  const patchStyleRes = await req(`/api/pages/${pageId}`, {
+    method: "PATCH",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: { header_style: "fade_banner", bg_effect: "rain" },
+  });
+  assert(patchStyleRes.status === 200, `PATCH header_style/bg_effect expected 200, got ${patchStyleRes.status}`);
+  const patchStyleJson = await patchStyleRes.json();
+  assert(patchStyleJson.page?.header_style === "fade_banner", "header_style did not persist");
+  assert(patchStyleJson.page?.bg_effect === "rain", "bg_effect did not persist");
+  console.log(`  [PASS] PATCH /api/pages/${pageId} header_style=fade_banner & bg_effect=rain (200)`);
+
   // 4. Create Multi-Pin Map Block, Empty Divider, Update & Delete Block
   const addDivRes = await req(`/api/pages/${pageId}/blocks`, {
     method: "POST",

@@ -548,10 +548,14 @@ export function renderLandingPage({
           <span class="story-dot" data-dot-idx="4" title="Sahne 5: Hemen Başla"></span>
         </div>
       </div>
-      <div id="hero-scroll-cue" class="hero-scroll-cue" aria-hidden="true">
-        <span>Aşağı kaydır — deneyimi başlat</span>
-        <span class="scroll-cue-arrow">↓</span>
-      </div>
+      <button type="button" id="hero-scroll-cue" class="hero-scroll-cue" aria-label="Aşağı kaydır — deneyimi başlat">
+        <span>Aşağı Kaydır — Deneyimi Başlat</span>
+        <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
+      </button>
+      <button type="button" id="hero-scroll-cue-corner" class="hero-scroll-cue-corner" aria-label="Aşağı Kaydır">
+        <span>Kaydır</span>
+        <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
+      </button>
     </div>
   </section>
 
@@ -781,12 +785,12 @@ ${renderFooter()}
     canonicalUrl: `${baseUrl}/`,
     baseUrl,
     bodyClass: "landing-cinema-page",
-    headExtra: `<link rel="stylesheet" href="/static/css/landing.css?v=10">`,
+    headExtra: `<link rel="stylesheet" href="/static/css/landing.css?v=11">`,
     body,
     scripts: `<script src="/static/vendor/gsap/gsap.min.js?v=1" defer></script>
 <script src="/static/vendor/gsap/ScrollTrigger.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
-<script src="/static/js/landing.js?v=11" defer></script>`,
+<script src="/static/js/landing.js?v=12" defer></script>`,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "WebApplication",

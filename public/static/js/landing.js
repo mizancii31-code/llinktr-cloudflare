@@ -265,6 +265,7 @@
   const previewCol = document.getElementById("hero-preview-col");
   const previewCtrls = document.getElementById("hero-preview-controls");
   const scrollCue = document.getElementById("hero-scroll-cue");
+  const scrollCueCorner = document.getElementById("hero-scroll-cue-corner");
   const stackCards = Array.prototype.slice.call(document.querySelectorAll(".stack-card"));
   const storyThemes = document.getElementById("story-act-themes");
   const storyCss = document.getElementById("story-act-css");
@@ -346,6 +347,14 @@
     }
   }
 
+  [scrollCue, scrollCueCorner].forEach(function (btn) {
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      const stepY = Math.max(420, Math.round(window.innerHeight * 0.9));
+      window.scrollBy({ top: stepY, behavior: "smooth" });
+    });
+  });
+
   if (typeof window.gsap !== "undefined" && typeof window.ScrollTrigger !== "undefined" && choreoStage && previewCol) {
     window.gsap.registerPlugin(window.ScrollTrigger);
     const mm = window.gsap.matchMedia();
@@ -353,7 +362,7 @@
     mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", function () {
       const stageInner = choreoStage.querySelector(".hero-stage-inner");
       const stageRect = stageInner.getBoundingClientRect();
-      window.gsap.set(previewCol, { x: 0, y: 0, scale: 1, rotateX: 0, rotateY: 0 });
+      window.gsap.set(previewCol, { x: 0, y: 0, scale: 1, rotateX: 0, rotateY: 0, opacity: 1 });
       const colRect = previewCol.getBoundingClientRect();
       const centerDelta = (stageRect.left + stageRect.width / 2) - (colRect.left + colRect.width / 2);
       const vw24 = Math.min(window.innerWidth * 0.24, 340);
@@ -369,7 +378,8 @@
       });
       if (copyCol) window.gsap.set(copyCol, { opacity: 0, x: -44, pointerEvents: "none" });
       if (previewCtrls) window.gsap.set(previewCtrls, { opacity: 0, pointerEvents: "none" });
-      if (scrollCue) window.gsap.set(scrollCue, { opacity: 1 });
+      if (scrollCue) window.gsap.set(scrollCue, { opacity: 1, pointerEvents: "auto" });
+      if (scrollCueCorner) window.gsap.set(scrollCueCorner, { opacity: 1, pointerEvents: "auto" });
       [storyThemes, storyCss, storyEco].forEach(function (el) {
         if (el) window.gsap.set(el, { opacity: 0, yPercent: -50, y: 24 });
       });
@@ -404,7 +414,7 @@
 
       // Stage 1 -> Stage 2: Glide Right + Tilt + Live Theme Showcase
       tl.addLabel("stage2")
-        .to(scrollCue, { opacity: 0, duration: 0.22 }, "stage2")
+        .to([scrollCue, scrollCueCorner].filter(Boolean), { opacity: 0, pointerEvents: "none", duration: 0.22 }, "stage2")
         .to(previewCol, {
           x: centerDelta + vw24,
           y: 0,
@@ -461,6 +471,67 @@
       return function () {
         document.body.classList.add("cinema-nav-visible");
         if (storyDotsWrap) storyDotsWrap.classList.remove("visible");
+      };
+    });
+
+    // Mobile & Tablet Opening Cinema (Phone 3D motion + theme/effect showcase, ZERO text cards)
+    mm.add("(max-width: 1023px) and (prefers-reduced-motion: no-preference)", function () {
+      window.gsap.set(previewCol, {
+        x: 0,
+        y: -14,
+        scale: 0.84,
+        rotateX: 8,
+        rotateY: 0,
+        opacity: 1,
+        pointerEvents: "auto",
+        transformPerspective: 1100,
+      });
+      if (copyCol) window.gsap.set(copyCol, { opacity: 0, y: 28, x: 0, pointerEvents: "none" });
+      if (previewCtrls) window.gsap.set(previewCtrls, { opacity: 0, pointerEvents: "none" });
+      if (scrollCue) window.gsap.set(scrollCue, { opacity: 1, pointerEvents: "auto" });
+      if (scrollCueCorner) window.gsap.set(scrollCueCorner, { opacity: 1, pointerEvents: "auto" });
+      if (phoneActBanner) window.gsap.set(phoneActBanner, { opacity: 0 });
+      document.body.classList.remove("cinema-nav-visible");
+
+      const mobTl = window.gsap.timeline({
+        defaults: { ease: "power2.inOut" },
+        scrollTrigger: {
+          trigger: choreoStage,
+          start: "top top",
+          end: "+=2200",
+          pin: true,
+          scrub: 1.0,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: function (self) {
+            syncCinemaFrame(self.progress);
+          },
+          onLeave: function () {
+            document.body.classList.add("cinema-nav-visible");
+          },
+        },
+      });
+      heroPinTrigger = mobTl.scrollTrigger;
+
+      mobTl.addLabel("m_themes")
+        .to([scrollCue, scrollCueCorner].filter(Boolean), { opacity: 0, pointerEvents: "none", duration: 0.2 }, "m_themes")
+        .to(previewCol, { y: -6, scale: 0.90, rotateX: 2, rotateY: -12, duration: 0.85 }, "m_themes")
+        .to(blocksWrap, { opacity: 0.16, duration: 0.35 }, "m_themes+=0.15")
+        .to(phoneActBanner, { opacity: 1, duration: 0.3 }, "m_themes+=0.2")
+
+        .addLabel("m_css", "+=0.2")
+        .to(phoneActBanner, { opacity: 0, duration: 0.3 }, "m_css")
+        .to(blocksWrap, { opacity: 1, duration: 0.35 }, "m_css+=0.08")
+        .to(previewCol, { y: -6, scale: 0.88, rotateX: 2, rotateY: 12, duration: 0.85 }, "m_css")
+
+        .addLabel("m_reveal", "+=0.2")
+        .to(previewCol, { opacity: 0, scale: 0.78, y: -26, rotateY: 0, pointerEvents: "none", duration: 0.65 }, "m_reveal")
+        .to(copyCol, { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.7 }, "m_reveal+=0.25");
+
+      return function () {
+        document.body.classList.add("cinema-nav-visible");
+        window.gsap.set(previewCol, { clearProps: "all" });
+        if (copyCol) window.gsap.set(copyCol, { clearProps: "all" });
       };
     });
   } else {

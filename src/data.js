@@ -149,9 +149,9 @@ export const BLOCK_TYPE_LABELS = {
   "divider": "Görsel Ayırıcı Çizgi"
 };
 
-export const ALLOWED_HEADER_STYLES = ["banner", "card", "classic", "fade_banner", "minimal"];
+export const ALLOWED_HEADER_STYLES = new Set(["banner", "card", "classic", "fade_banner", "minimal"]);
 
-export const ALLOWED_BG_EFFECTS = ["aurora_mesh", "confetti_flow", "cyber_net", "float", "floating_orbs", "glow", "matrix_rain", "rain", "reveal", "snow_crystal", "starfield", "static", "touch_ripple", "touch_sparks"];
+export const ALLOWED_BG_EFFECTS = new Set(["aurora_mesh", "confetti_flow", "cyber_net", "float", "floating_orbs", "glow", "matrix_rain", "rain", "reveal", "snow_crystal", "starfield", "static", "touch_ripple", "touch_sparks"]);
 
 export const SOCIAL_PLATFORMS = {
   "instagram": {
