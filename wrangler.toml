@@ -10,7 +10,7 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "llinktr-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2acc0f56-c4ac-4085-9d37-b1a10595c548"
 
 [vars]
 APP_NAME = "llinktr.com"
