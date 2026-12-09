@@ -294,6 +294,75 @@ async function run() {
   assert(admEmailRes.status === 200, `Admin email update expected 200, got ${admEmailRes.status}`);
   console.log(`  [PASS] Admin31 user email/Gmail override verified (${adminGmail})`);
 
+  // 8. Upgraded Multi-Line Description Block ("Açıklama & Başlık Kartı") + Theme/Font Override Propagation
+  const emptyTextRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: { block_type: "text", title: "", subtitle: "", config: { align: "center", text_size: "md" } },
+  });
+  assert(emptyTextRes.status === 400, `Empty text block expected 400, got ${emptyTextRes.status}`);
+
+  const multiTextRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "text",
+      title: "Söylemez AVM",
+      subtitle: "Tel : +90 544 578 01 50\n\nAdres : Aktepe, Barbaros Cd. no:127\n\nInstagram : soylemezavm",
+      config: { align: "center", text_size: "md" },
+    },
+  });
+  assert(multiTextRes.status === 201, `Multi-line text block expected 201, got ${multiTextRes.status}`);
+  const multiTextJson = await multiTextRes.json();
+  assert(multiTextJson.block?.subtitle?.includes("\n"), "Line breaks lost in text block subtitle");
+
+  const descOnlyRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "text",
+      title: "",
+      subtitle: "Sadece açıklama satırı (başlıksız)",
+      config: { align: "left", text_size: "lg" },
+    },
+  });
+  assert(descOnlyRes.status === 201, `Description-only text block expected 201, got ${descOnlyRes.status}: ${descOnlyRes.status !== 201 ? await descOnlyRes.text() : ""}`);
+
+  const themeOvRes = await req(`/api/pages/${pageId}`, {
+    method: "PATCH",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      is_published: true,
+      card_bg_override: "#3B2B23",
+      text_color: "#F3EDE6",
+      font_pair: "editorial",
+      button_radius: "pill",
+    },
+  });
+  assert(themeOvRes.status === 200, `Theme/font override PATCH expected 200, got ${themeOvRes.status}`);
+
+  const userPubRes = await req(`/@cfpage-${suffix}`);
+  assert(userPubRes.status === 200, `Public /@cfpage-${suffix} status=${userPubRes.status}`);
+  const userPubHtml = await userPubRes.text();
+  for (const needle of [
+    "bio-text-card",
+    "bio-text-align-center",
+    "bio-text-body",
+    "Söylemez AVM",
+    "Sadece açıklama satırı (başlıksız)",
+    "--bio-card: #3B2B23",
+    "--bio-text: #F3EDE6",
+    "--bio-muted: rgba(243, 237, 230, 0.84)",
+    "Playfair Display",
+  ]) {
+    assert(userPubHtml.includes(needle), `Public page missing upgraded text/override output: ${needle}`);
+  }
+  console.log(`  [PASS] Multi-line description block + theme/card/text/font override verified`);
+
   console.log("ALL E2E CHECKS PASSED!");
 }
 

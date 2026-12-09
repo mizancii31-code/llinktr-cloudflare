@@ -628,10 +628,10 @@
     const cMeta = b.block_type === "commerce" ? (commerce[cfg.store] || {}) : null;
 
     const titlePlaceholders = {
-      button: "Örn. Yeni Koleksiyonum",
-      header: "Örn. Öne Çıkanlar",
+      button: "Özel Link Butonu",
+      header: "Öne Çıkanlar Başlığı",
       divider: "İsteğe bağlı ayırıcı yazısı (boş bırakılabilir)",
-      text: "Örn. Çalışma Saatlerimiz",
+      text: "Örn. Söylemez AVM veya İletişim Bilgileri (boş bırakılabilir)",
       image_card: "Örn. Yeni Ürün Vitrini",
       social_row: "İsteğe bağlı başlık (boş bırakılabilir)",
       video: "Örn. Tanıtım Videomuz",
@@ -645,7 +645,7 @@
     const sec1 = window.LL.createEl("div", "block-edit-section");
     sec1.appendChild(makeSectionHeading("edit", "1. İçerik & Bağlantı"));
     const fTitle = makeInlineField(
-      ["divider", "social_row"].includes(b.block_type) ? "Görünen Başlık (İsteğe bağlı)" : "Görünen Başlık",
+      ["divider", "social_row", "text"].includes(b.block_type) ? "Başlık (İsteğe bağlı)" : "Görünen Başlık",
       "text",
       b.title || "",
       titlePlaceholders[b.block_type] || "Örn. Başlık"
@@ -653,9 +653,60 @@
     sec1.appendChild(fTitle.wrap);
 
     let fSub = null;
+    let textStyleState = null;
     if (b.block_type === "text") {
-      fSub = makeInlineField("Metin İçeriği", "text", b.subtitle || "", "Örn. Hafta içi 09:00 – 18:00 arası ulaşabilirsiniz.");
-      sec1.appendChild(fSub.wrap);
+      const subWrap = window.LL.createEl("div", "field");
+      subWrap.appendChild(document.createElement("label")).textContent = "Açıklama Metni (Alt alta satır ekleyebilirsiniz)";
+      const subTa = document.createElement("textarea");
+      subTa.className = "textarea";
+      subTa.rows = 5;
+      subTa.maxLength = 1200;
+      subTa.placeholder = "Tel : +90 544 578 01 50\n\nAdres : Aktepe, Barbaros Cd. no:127\n\nInstagram : markaniz";
+      subTa.value = b.subtitle || "";
+      subTa.addEventListener("input", onDirty);
+      subWrap.appendChild(subTa);
+      sec1.appendChild(subWrap);
+      fSub = { input: subTa, wrap: subWrap };
+
+      const txGrid = window.LL.createEl("div", "inline-grid-2");
+      const alWrap = window.LL.createEl("div", "field");
+      alWrap.appendChild(document.createElement("label")).textContent = "Metin Hizalama";
+      const alSel = document.createElement("select");
+      alSel.className = "select";
+      [["center", "Ortalanmış"], ["left", "Sola Yaslı"], ["right", "Sağa Yaslı"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.align || "center") === pair[0]) o.selected = true;
+        alSel.appendChild(o);
+      });
+      alSel.addEventListener("change", onDirty);
+      alWrap.appendChild(alSel);
+
+      const szWrap = window.LL.createEl("div", "field");
+      szWrap.appendChild(document.createElement("label")).textContent = "Yazı Boyutu";
+      const szSel = document.createElement("select");
+      szSel.className = "select";
+      [["sm", "Küçük"], ["md", "Normal"], ["lg", "Büyük"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.text_size || "md") === pair[0]) o.selected = true;
+        szSel.appendChild(o);
+      });
+      szSel.addEventListener("change", onDirty);
+      szWrap.appendChild(szSel);
+      txGrid.appendChild(alWrap);
+      txGrid.appendChild(szWrap);
+      sec1.appendChild(txGrid);
+      sec1.appendChild(
+        window.LL.createEl(
+          "div",
+          "img-dim-hint",
+          "Kart rengi, yazı rengi, yazı tipi ve köşe yuvarlaklığı Görünüm ayarlarınızdan otomatik olarak alınır."
+        )
+      );
+      textStyleState = { alignSel: alSel, sizeSel: szSel };
     }
 
     let fUrl = null;
@@ -1464,6 +1515,10 @@
         nextCfg.address = fAddr.input.value.trim();
       }
       if (fBanner) nextCfg.banner_url = fBanner.input.value.trim();
+      if (textStyleState) {
+        nextCfg.align = textStyleState.alignSel.value;
+        nextCfg.text_size = textStyleState.sizeSel.value;
+      }
       if (iconEditorState) {
         const is = iconEditorState.getState();
         nextCfg.custom_icon = is.custom_icon;
@@ -1735,7 +1790,7 @@
     { cat: "core", title: "Özel Link Butonu", desc: "Herhangi bir web sitesine yönlendir", color: "#D6FF00", iconName: "link", payload: { block_type: "button", title: "", subtitle: "", url: "", config: { highlight: false, badge: "" } } },
     { cat: "core", title: "Bölüm Başlığı", desc: "Bloklarını bölümlere ayır", color: "#334155", icon: "H", payload: { block_type: "header", title: "", url: "" } },
     { cat: "core", title: "Ayırıcı Çizgi", desc: "Stil, kalınlık ve renk seçilebilir ayraç", color: "#475569", icon: "—", payload: { block_type: "divider", title: "", url: "", config: { line_style: "solid", thickness: 2, color: "" } } },
-    { cat: "core", title: "Bilgi / Not Kartı", desc: "Duyuru, saat veya tanıtım metni", color: "#0284C7", icon: "T", payload: { block_type: "text", title: "", subtitle: "", url: "" } },
+    { cat: "core", title: "Açıklama & Başlık Kartı", desc: "Başlık ve çok satırlı açıklama kutusu (Tel, Adres, Duyuru)", color: "#0284C7", icon: "T", payload: { block_type: "text", title: "", subtitle: "", url: "", config: { align: "center", text_size: "md" } } },
     { cat: "core", title: "Görsel Ekle (Vitrin Kartı)", desc: "İstediğin görseli ekle, link & butonla sun", color: "#EC4899", iconName: "image", payload: { block_type: "image_card", title: "", subtitle: "", url: "", config: { image_url: "", cta: "" } } },
     {
       cat: "core",
@@ -1884,7 +1939,8 @@
       const quickRow = window.LL.createEl("div", "lib-quick-tiles");
       [
         { iconName: "link", label: "Link", onClick: function () { openBlockComposer(CORE_ITEMS[0].payload, "Özel Link Butonu"); } },
-        { iconText: "T", label: "Başlık", onClick: function () { openBlockComposer(CORE_ITEMS[1].payload, "Bölüm Başlığı"); } },
+        { iconText: "H", label: "Başlık", onClick: function () { openBlockComposer(CORE_ITEMS[1].payload, "Bölüm Başlığı"); } },
+        { iconText: "¶", label: "Açıklama", onClick: function () { openBlockComposer(CORE_ITEMS[3].payload, "Açıklama & Başlık Kartı"); } },
         { iconName: "image", label: "Görsel Ekle", onClick: function () { openBlockComposer(CORE_ITEMS[4].payload, "Görsel Ekle"); } },
         { iconName: "gallery", label: "Görsel Galeri", onClick: function () { openBlockComposer(MEDIA_ITEMS[1].payload, "Görsel Galerisi"); } },
         { iconName: "circle", label: "Yuvarlak İkonlar", onClick: function () { openBlockComposer(CORE_ITEMS[5].payload, "Sayfa İçi Yuvarlak İkonlar"); } },
@@ -2473,12 +2529,39 @@
     if (el) el.addEventListener("input", markDirty);
   });
 
+  function hexToRgbaSafe(hex, alpha) {
+    const clean = String(hex || "").trim().replace(/^#/, "");
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return String(hex || "");
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return "rgba(" + r + ", " + g + ", " + b + ", " + alpha + ")";
+  }
+
   ["ov-bg-color", "ov-card-color", "ov-text-color", "ov-accent", "ov-button-style", "ov-radius"].forEach(function (id) {
     const el = document.getElementById(id);
     if (el) {
       ["input", "change"].forEach(function (ev) {
         el.addEventListener(ev, function () {
           state.dirtyOverrides = true;
+          state.resolvedTheme = state.resolvedTheme || {};
+          if (id === "ov-bg-color") state.resolvedTheme.bg_css = "linear-gradient(180deg, " + el.value + " 0%, " + el.value + " 100%)";
+          if (id === "ov-card-color") state.resolvedTheme.card_bg = el.value;
+          if (id === "ov-text-color") {
+            state.resolvedTheme.text_color = el.value;
+            state.resolvedTheme.muted_color = hexToRgbaSafe(el.value, 0.84);
+          }
+          if (id === "ov-accent") {
+            state.resolvedTheme.accent_color = el.value;
+            state.resolvedTheme.button_bg = el.value;
+            state.resolvedTheme.button_border = el.value;
+          }
+          if (id === "ov-button-style" && el.value) state.resolvedTheme.button_style = el.value;
+          if (id === "ov-radius") {
+            const radMap = { rounded: "18px", pill: "999px", sharp: "8px" };
+            state.resolvedTheme.button_radius_css = radMap[el.value] || "18px";
+          }
+          renderPreview();
           markDirty();
         });
       });
@@ -2795,13 +2878,14 @@
         }
         wrap.appendChild(divEl);
       } else if (b.block_type === "text") {
-        const card = window.LL.createEl("div", "bio-card bio-text-card");
-        const inner = document.createElement("div");
-        if (cfg.banner_url) inner.style.padding = "13px 16px";
-        inner.appendChild(window.LL.createEl("div", "bio-card-title", b.title));
-        if (b.subtitle) inner.appendChild(window.LL.createEl("div", "bio-card-sub", b.subtitle));
-        wrapCardWithBanner(card, inner, cfg.banner_url, b.title);
-        if (cfg.banner_url) inner.className = "";
+        const align = ["left", "center", "right"].includes(cfg.align) ? cfg.align : "center";
+        const textSize = ["sm", "md", "lg"].includes(cfg.text_size) ? cfg.text_size : "md";
+        const card = window.LL.createEl("div", "bio-card bio-text-card bio-text-align-" + align + " bio-text-size-" + textSize);
+        const inner = window.LL.createEl("div", "bio-text-inner");
+        if (b.title) inner.appendChild(window.LL.createEl("div", "bio-text-title", b.title));
+        if (b.subtitle) inner.appendChild(window.LL.createEl("div", "bio-text-body", b.subtitle));
+        wrapCardWithBanner(card, inner, cfg.banner_url, b.title || "Açıklama");
+        if (cfg.banner_url) inner.className = "bio-text-inner";
         wrap.appendChild(card);
       } else if (b.block_type === "social_row") {
         const rowWrap = window.LL.createEl("div", "bio-social-row-block social-style-" + (cfg.style || "glass") + " social-size-" + (cfg.size || "md"));

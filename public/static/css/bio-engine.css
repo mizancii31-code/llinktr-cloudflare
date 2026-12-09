@@ -537,8 +537,74 @@ a.bio-card:hover {
 
 .bio-text-card {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
+  align-items: stretch;
+  gap: 0;
+  padding: 20px 22px;
+  border-radius: min(var(--bio-radius), 24px);
+}
+
+.bio-card-has-banner.bio-text-card {
+  padding: 0;
+}
+
+.bio-text-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.bio-card-has-banner .bio-text-inner {
+  padding: 18px 22px;
+}
+
+.bio-text-align-center {
+  text-align: center;
+}
+
+.bio-text-align-left {
+  text-align: left;
+}
+
+.bio-text-align-right {
+  text-align: right;
+}
+
+.bio-text-title {
+  font-family: var(--bio-font-heading);
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.35;
+  color: var(--bio-text);
+  overflow-wrap: anywhere;
+}
+
+.bio-text-body {
+  font-family: var(--bio-font-body);
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: var(--bio-text);
+  opacity: 0.92;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.bio-text-size-sm .bio-text-title {
+  font-size: 0.94rem;
+}
+
+.bio-text-size-sm .bio-text-body {
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+.bio-text-size-lg .bio-text-title {
+  font-size: 1.15rem;
+}
+
+.bio-text-size-lg .bio-text-body {
+  font-size: 1.02rem;
+  line-height: 1.8;
 }
 
 .bio-image-card {

@@ -382,18 +382,31 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
     throw new ApiError(400, "Desteklenmeyen blok türü.");
   }
   const cleanTitle = String(title ?? "").trim().slice(0, 100);
-  if (!cleanTitle && blockType !== "divider" && blockType !== "social_row") {
+  if (!cleanTitle && !["divider", "social_row", "text"].includes(blockType)) {
     throw new ApiError(400, "Blok başlığı boş olamaz.");
   }
-  const cleanSubtitle = String(subtitle ?? "").trim().slice(0, 220);
+  const cleanSubtitle =
+    blockType === "text"
+      ? String(subtitle ?? "").replace(/\r\n/g, "\n").trim().slice(0, 1200)
+      : String(subtitle ?? "").trim().slice(0, 220);
+  if (blockType === "text" && !cleanTitle && !cleanSubtitle) {
+    throw new ApiError(400, "Başlık veya açıklama metninden en az biri doldurulmalıdır.");
+  }
   let cleanSize = size === "half" ? "half" : "full";
   let cleanUrl = "";
   let cleanCfg = {};
   const cfg = config && typeof config === "object" ? config : {};
 
   try {
-    if (blockType === "header" || blockType === "text") {
+    if (blockType === "header") {
       cleanSize = "full";
+    } else if (blockType === "text") {
+      cleanSize = "full";
+      const alignRaw = String(cfg.align || "center").trim().toLowerCase();
+      const align = ["left", "center", "right"].includes(alignRaw) ? alignRaw : "center";
+      const sizeRaw = String(cfg.text_size || "md").trim().toLowerCase();
+      const textSize = ["sm", "md", "lg"].includes(sizeRaw) ? sizeRaw : "md";
+      cleanCfg = { align, text_size: textSize };
     } else if (blockType === "divider") {
       cleanSize = "full";
       const lStyleRaw = String(cfg.line_style || "solid").trim().toLowerCase();

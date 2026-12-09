@@ -144,7 +144,7 @@ export const BLOCK_TYPE_LABELS = {
   "video": "Video Embed (YT/Vimeo)",
   "map": "Harita Konum Embed",
   "contact": "İletişim Kartı",
-  "text": "Bilgi / Metin Bloğu",
+  "text": "Açıklama Kartı",
   "header": "Bölüm Başlığı",
   "divider": "Görsel Ayırıcı Çizgi"
 };

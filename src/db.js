@@ -232,6 +232,15 @@ function extractFadeColor(bgColorOverride, bgCss, isDark) {
   return isDark ? "#07090C" : "#FAF8F5";
 }
 
+function hexToRgba(hex, alpha) {
+  const clean = String(hex || "").trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return String(hex || "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export async function resolvePageTheme(db, page) {
   const themeId = page.theme_id || "cyber_lime";
   let theme = THEME_MAP.get(themeId);
@@ -262,7 +271,10 @@ export async function resolvePageTheme(db, page) {
     theme.button_bg = page.accent_color;
     theme.button_border = page.accent_color;
   }
-  if (page.text_color) theme.text_color = page.text_color;
+  if (page.text_color) {
+    theme.text_color = page.text_color;
+    theme.muted_color = hexToRgba(page.text_color, 0.84);
+  }
   if (page.card_bg_override) theme.card_bg = page.card_bg_override;
   if (page.button_style) theme.button_style = page.button_style;
 

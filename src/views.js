@@ -59,7 +59,7 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
   <link rel="stylesheet" href="/static/css/design-system.css?v=10">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=10">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=11">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
@@ -327,10 +327,14 @@ function renderHeroPreviewBlock(b, slug, socialPlatforms, commercePresets) {
       </div>
     </div>`;
   }
+  const txtAlign = ["left", "center", "right"].includes(cfg.align) ? cfg.align : "center";
+  const txtSize = ["sm", "md", "lg"].includes(cfg.text_size) ? cfg.text_size : "md";
   return `<div class="bio-block">
-    <div class="bio-card bio-text-card">
-      <div class="bio-card-title">${esc(b.title)}</div>
-      ${b.subtitle ? `<div class="bio-card-sub">${esc(b.subtitle)}</div>` : ""}
+    <div class="bio-card bio-text-card bio-text-align-${esc(txtAlign)} bio-text-size-${esc(txtSize)}">
+      <div class="bio-text-inner">
+        ${b.title ? `<div class="bio-text-title">${esc(b.title)}</div>` : ""}
+        ${b.subtitle ? `<div class="bio-text-body">${esc(b.subtitle)}</div>` : ""}
+      </div>
     </div>
   </div>`;
 }
@@ -1198,12 +1202,12 @@ export function renderBuilderPage({
     title: `Bio Stüdyo (@${page.slug}) — llinktr`,
     baseUrl,
     seoRobots: "noindex, nofollow",
-    headExtra: `<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1">\n<link rel="stylesheet" href="/static/css/builder.css?v=9">`,
+    headExtra: `<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1">\n<link rel="stylesheet" href="/static/css/builder.css?v=10">`,
     body,
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
 <script src="/static/js/map-renderer.js?v=7" defer></script>
-<script src="/static/js/builder.js?v=10" defer></script>`,
+<script src="/static/js/builder.js?v=11" defer></script>`,
   });
 }
 
@@ -1239,9 +1243,11 @@ function renderPublicBlock(b, socialPlatforms, commercePresets) {
   }
   if (b.block_type === "text") {
     const banner = cfg.banner_url;
-    return `<div class="bio-block"><div class="bio-card bio-text-card ${banner ? "bio-card-has-banner" : ""}">
-      ${banner ? `<img class="bio-card-banner" src="${esc(banner)}" alt="${esc(b.title)}" loading="lazy">` : ""}
-      <div ${banner ? 'style="padding:13px 16px;"' : ""}><div class="bio-card-title">${esc(b.title)}</div>${b.subtitle ? `<div class="bio-card-sub" style="font-size:0.86rem;">${esc(b.subtitle)}</div>` : ""}</div>
+    const align = ["left", "center", "right"].includes(cfg.align) ? cfg.align : "center";
+    const textSize = ["sm", "md", "lg"].includes(cfg.text_size) ? cfg.text_size : "md";
+    return `<div class="bio-block"><div class="bio-card bio-text-card bio-text-align-${esc(align)} bio-text-size-${esc(textSize)} ${banner ? "bio-card-has-banner" : ""}">
+      ${banner ? `<img class="bio-card-banner" src="${esc(banner)}" alt="${esc(b.title || "Açıklama")}" loading="lazy">` : ""}
+      <div class="bio-text-inner">${b.title ? `<div class="bio-text-title">${esc(b.title)}</div>` : ""}${b.subtitle ? `<div class="bio-text-body">${esc(b.subtitle)}</div>` : ""}</div>
     </div></div>`;
   }
   if (b.block_type === "social_row") {
