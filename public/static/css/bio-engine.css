@@ -811,9 +811,16 @@ a.bio-logo-block:hover {
 
 .bio-ig-embed-frame {
   width: 100%;
-  height: 440px;
+  height: 530px;
   border: 0;
   display: block;
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .bio-ig-embed-frame {
+    height: 485px;
+  }
 }
 
 .bio-ig-link-bar {
@@ -828,6 +835,7 @@ a.bio-logo-block:hover {
 
 .bio-ig-link-bar:hover {
   background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--bio-accent) 10%, transparent);
 }
 
 .bio-image-card {
@@ -1615,10 +1623,47 @@ a.bio-logo-block:hover {
 
 /* Interactive Multi-Pin Leaflet Map Styles */
 .ll-leaflet-map {
+  position: relative;
   width: 100%;
   height: 240px;
   border-radius: 12px;
   z-index: 1;
+  touch-action: pan-y !important;
+}
+
+.ll-leaflet-map .leaflet-pane,
+.ll-leaflet-map .leaflet-control-container {
+  touch-action: pan-y;
+}
+
+.ll-leaflet-map.ll-map-two-finger,
+.ll-leaflet-map.ll-map-two-finger .leaflet-pane {
+  touch-action: none !important;
+}
+
+.ll-map-gesture-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.56);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.4;
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.ll-map-gesture-hint.visible {
+  opacity: 1;
 }
 
 .ll-leaflet-pin-wrap {

@@ -137,6 +137,82 @@
     fctx.restore();
   }
 
+  function drawCardTopSnow(fctx, stripItem) {
+    const segs = stripItem.segs;
+    if (!segs || !segs.length) return;
+    const spanStart = stripItem.x + Math.max(4, stripItem.rTL * 0.45);
+    const spanEnd = stripItem.x + stripItem.w - Math.max(4, stripItem.rTR * 0.45);
+    const spanW = spanEnd - spanStart;
+    if (spanW < 24) return;
+    const segW = spanW / segs.length;
+
+    let runStart = -1;
+    for (let idx = 0; idx <= segs.length; idx++) {
+      const active = idx < segs.length && segs[idx].currentLevel > 0.02;
+      if (active && runStart === -1) {
+        runStart = idx;
+      } else if (!active && runStart !== -1) {
+        const runEnd = idx - 1;
+        const leftEdge = spanStart + runStart * segW;
+        const rightEdge = spanStart + (runEnd + 1) * segW;
+
+        fctx.save();
+        fctx.shadowColor = "rgba(15, 28, 52, 0.14)";
+        fctx.shadowBlur = 3;
+        fctx.shadowOffsetY = 1.5;
+
+        const grad = fctx.createLinearGradient(0, stripItem.y - 6, 0, stripItem.y + 4);
+        grad.addColorStop(0, "#FFFFFF");
+        grad.addColorStop(0.65, "#EDF5FF");
+        grad.addColorStop(1, "#DDEAF9");
+        fctx.fillStyle = grad;
+
+        fctx.beginPath();
+        fctx.moveTo(leftEdge, stripItem.y + 0.8);
+        for (let s = runStart; s <= runEnd; s++) {
+          const seg = segs[s];
+          const cx = spanStart + (s + 0.5) * segW;
+          const topY = stripItem.y - (2.1 + 2.9 * seg.currentLevel) * seg.bump;
+          if (s === runStart) {
+            fctx.quadraticCurveTo(leftEdge + segW * 0.18, topY, cx, topY);
+          } else {
+            const prevSeg = segs[s - 1];
+            const prevCx = spanStart + (s - 0.5) * segW;
+            const prevTopY = stripItem.y - (2.1 + 2.9 * prevSeg.currentLevel) * prevSeg.bump;
+            fctx.quadraticCurveTo(prevCx, prevTopY, (prevCx + cx) / 2, (prevTopY + topY) / 2);
+            if (s === runEnd) {
+              fctx.quadraticCurveTo(cx, topY, rightEdge - segW * 0.14, topY);
+            }
+          }
+        }
+        if (runStart === runEnd) {
+          const only = segs[runStart];
+          const onlyY = stripItem.y - (2.1 + 2.9 * only.currentLevel) * only.bump;
+          fctx.quadraticCurveTo(rightEdge - segW * 0.15, onlyY, rightEdge, stripItem.y + 0.8);
+        } else {
+          fctx.quadraticCurveTo(rightEdge, stripItem.y - 0.8, rightEdge, stripItem.y + 0.8);
+        }
+
+        for (let s = runEnd; s >= runStart; s--) {
+          const seg = segs[s];
+          const cx = spanStart + (s + 0.5) * segW;
+          const botY = stripItem.y + 1.1 + 1.3 * seg.currentLevel;
+          fctx.lineTo(cx, botY);
+        }
+        fctx.closePath();
+        fctx.fill();
+
+        fctx.shadowColor = "transparent";
+        fctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
+        fctx.lineWidth = 0.8;
+        fctx.stroke();
+        fctx.restore();
+
+        runStart = -1;
+      }
+    }
+  }
+
   function mountEffect(stageEl, effectName) {
     if (!stageEl) return;
     unmountEffect(stageEl);
@@ -176,6 +252,7 @@
     const brushPuffs = [];
     const cardSnowProfiles = new WeakMap();
     let activeSnowCorners = [];
+    let activeTopStrips = [];
 
     function refreshSnowCorners() {
       if (!isSnowEffect) return;
@@ -186,6 +263,7 @@
       domScaleY = baseH > 0 && stageRect.height > 0 ? stageRect.height / baseH : 1;
 
       const nextCorners = [];
+      const nextStrips = [];
       const cards = stageEl.querySelectorAll(".bio-card");
       cards.forEach(function (card) {
         const cr = card.getBoundingClientRect();
@@ -195,34 +273,53 @@
 
         let profile = cardSnowProfiles.get(card);
         if (!profile) {
-          const hasSnow = Math.random() < 0.64;
+          const topSegs = [];
+          for (let s = 0; s < 8; s++) {
+            topSegs.push({
+              targetLevel: 0.45 + Math.random() * 0.5,
+              currentLevel: 0,
+              bump: 0.78 + Math.random() * 0.44,
+              lastWipedAt: 0,
+            });
+          }
+
+          const hasCornerSnow = Math.random() < 0.58;
           const entries = [];
-          if (hasSnow) {
+          if (hasCornerSnow) {
             const roll = Math.random();
             const sides = roll < 0.38 ? ["left"] : roll < 0.76 ? ["right"] : ["left", "right"];
             sides.forEach(function (side) {
-              const target = 0.36 + Math.random() * 0.64;
+              const target = 0.42 + Math.random() * 0.58;
               entries.push({
                 side: side,
                 targetLevel: target,
-                currentLevel: target,
-                widthRatio: 0.19 + Math.random() * 0.16,
+                currentLevel: 0,
+                widthRatio: 0.18 + Math.random() * 0.15,
                 maxHeight: 6.5 + Math.random() * 6.5,
                 lobeBias: 0.36 + Math.random() * 0.28,
                 lastWipedAt: 0,
               });
             });
           }
-          profile = { entries: entries };
+          profile = { entries: entries, topSegs: topSegs };
           cardSnowProfiles.set(card, profile);
         }
 
-        if (!profile.entries.length) return;
         const cx = (cr.left - stageRect.left) / domScaleX;
         const cy = (cr.top - stageRect.top) / domScaleY;
         const cs = window.getComputedStyle(card);
         const rTL = Math.min(22, Math.max(4, parseFloat(cs.borderTopLeftRadius) || 14));
         const rTR = Math.min(22, Math.max(4, parseFloat(cs.borderTopRightRadius) || 14));
+
+        nextStrips.push({
+          x: cx,
+          y: cy,
+          w: cw,
+          h: ch,
+          rTL: rTL,
+          rTR: rTR,
+          segs: profile.topSegs,
+        });
 
         profile.entries.forEach(function (entry) {
           nextCorners.push({
@@ -237,6 +334,7 @@
         });
       });
       activeSnowCorners = nextCorners;
+      activeTopStrips = nextStrips;
     }
 
     function resize() {
@@ -284,9 +382,45 @@
       mo.observe(stageEl, { childList: true, subtree: true });
     }
 
+    function spawnBrushPuffs(nx, ny, vx, vy, count) {
+      for (let p = 0; p < count; p++) {
+        brushPuffs.push({
+          x: nx + (Math.random() - 0.5) * 14,
+          y: ny + (Math.random() - 0.5) * 10,
+          vx: Math.max(-4.5, Math.min(4.5, vx * 0.22 + (Math.random() - 0.5) * 2.2)),
+          vy: Math.max(-3.5, Math.min(2.5, vy * 0.16 - 0.5 - Math.random() * 1.4)),
+          r: 1.4 + Math.random() * 2.3,
+          alpha: 0.92,
+        });
+      }
+      while (brushPuffs.length > 96) brushPuffs.shift();
+    }
+
     function wipeSnowAt(nx, ny, vx, vy, wipeStrength) {
-      if (!isSnowEffect || !activeSnowCorners.length) return;
+      if (!isSnowEffect) return;
       const now = performance.now();
+
+      for (let i = 0; i < activeTopStrips.length; i++) {
+        const st = activeTopStrips[i];
+        if (ny < st.y - 18 || ny > st.y + 18 || nx < st.x - 16 || nx > st.x + st.w + 16) continue;
+        const spanStart = st.x + Math.max(4, st.rTL * 0.45);
+        const spanEnd = st.x + st.w - Math.max(4, st.rTR * 0.45);
+        const segW = Math.max(8, (spanEnd - spanStart) / st.segs.length);
+        let wipedAny = false;
+        for (let s = 0; s < st.segs.length; s++) {
+          const seg = st.segs[s];
+          if (seg.currentLevel <= 0.02) continue;
+          const sLeft = spanStart + s * segW - 16;
+          const sRight = spanStart + (s + 1) * segW + 16;
+          if (nx >= sLeft && nx <= sRight) {
+            seg.currentLevel = Math.max(0, seg.currentLevel - wipeStrength);
+            seg.lastWipedAt = now;
+            wipedAny = true;
+          }
+        }
+        if (wipedAny) spawnBrushPuffs(nx, ny, vx, vy, wipeStrength >= 0.28 ? 4 : 2);
+      }
+
       for (let i = 0; i < activeSnowCorners.length; i++) {
         const c = activeSnowCorners[i];
         if (c.state.currentLevel <= 0.02) continue;
@@ -300,18 +434,7 @@
         if (nx >= hitLeft && nx <= hitRight && ny >= hitTop && ny <= hitBottom) {
           c.state.currentLevel = Math.max(0, c.state.currentLevel - wipeStrength);
           c.state.lastWipedAt = now;
-          const puffCount = wipeStrength >= 0.28 ? 6 : 3;
-          for (let p = 0; p < puffCount; p++) {
-            brushPuffs.push({
-              x: nx + (Math.random() - 0.5) * 14,
-              y: ny + (Math.random() - 0.5) * 10,
-              vx: Math.max(-4.5, Math.min(4.5, vx * 0.22 + (Math.random() - 0.5) * 2.2)),
-              vy: Math.max(-3.5, Math.min(2.5, vy * 0.16 - 0.5 - Math.random() * 1.4)),
-              r: 1.4 + Math.random() * 2.3,
-              alpha: 0.92,
-            });
-          }
-          while (brushPuffs.length > 85) brushPuffs.shift();
+          spawnBrushPuffs(nx, ny, vx, vy, wipeStrength >= 0.28 ? 6 : 3);
         }
       }
     }
@@ -460,8 +583,8 @@
       }
     } else if (isSnowEffect) {
       const areaFactor = Math.max(1, Math.min(2.4, (width * height) / 360000));
-      const backCount = Math.round(48 * areaFactor);
-      const frontCount = Math.round(24 * areaFactor);
+      const backCount = Math.min(210, Math.max(84, Math.round(92 * areaFactor)));
+      const frontCount = Math.min(105, Math.max(42, Math.round(46 * areaFactor)));
       for (let i = 0; i < backCount; i++) {
         items.push(createFlakeParticle(width, height, false, true));
       }
@@ -650,12 +773,26 @@
           drawSnowflake(ctx, f, wind, false);
         }
 
-        // Front layer: falls in front of buttons/cards + corner snow accumulation + wipe regrowth
+        // Front layer: falls in front of buttons/cards + thin top-edge snow + random corner drifts + wipe regrowth
         if (frontCtx) {
+          for (let i = 0; i < activeTopStrips.length; i++) {
+            const st = activeTopStrips[i];
+            for (let s = 0; s < st.segs.length; s++) {
+              const seg = st.segs[s];
+              if (seg.currentLevel < seg.targetLevel && (seg.lastWipedAt === 0 || now - seg.lastWipedAt > 5000)) {
+                seg.currentLevel = Math.min(seg.targetLevel, seg.currentLevel + 0.00055);
+              }
+            }
+            drawCardTopSnow(frontCtx, st);
+          }
+
           for (let i = 0; i < activeSnowCorners.length; i++) {
             const corner = activeSnowCorners[i];
-            if (corner.state.currentLevel < corner.state.targetLevel && now - corner.state.lastWipedAt > 4500) {
-              corner.state.currentLevel = Math.min(corner.state.targetLevel, corner.state.currentLevel + 0.0016);
+            if (
+              corner.state.currentLevel < corner.state.targetLevel &&
+              (corner.state.lastWipedAt === 0 || now - corner.state.lastWipedAt > 5000)
+            ) {
+              corner.state.currentLevel = Math.min(corner.state.targetLevel, corner.state.currentLevel + 0.00055);
             }
             drawCornerSnow(frontCtx, corner);
           }
@@ -673,13 +810,31 @@
             if (f.x < -16) f.x = width + 16;
             else if (f.x > width + 16) f.x = -16;
 
+            for (let t = 0; t < activeTopStrips.length; t++) {
+              const st = activeTopStrips[t];
+              if (Math.abs(f.y - st.y) > 3.5 || f.x < st.x || f.x > st.x + st.w) continue;
+              const spanStart = st.x + Math.max(4, st.rTL * 0.45);
+              const spanEnd = st.x + st.w - Math.max(4, st.rTR * 0.45);
+              const segW = Math.max(8, (spanEnd - spanStart) / st.segs.length);
+              const sIdx = Math.max(0, Math.min(st.segs.length - 1, Math.floor((f.x - spanStart) / segW)));
+              const seg = st.segs[sIdx];
+              if (seg && seg.currentLevel < seg.targetLevel && (seg.lastWipedAt === 0 || now - seg.lastWipedAt > 5000)) {
+                seg.currentLevel = Math.min(seg.targetLevel, seg.currentLevel + 0.006);
+              }
+            }
+
             for (let c = 0; c < activeSnowCorners.length; c++) {
               const corner = activeSnowCorners[c];
-              if (corner.state.currentLevel >= corner.state.targetLevel || now - corner.state.lastWipedAt <= 4500) continue;
+              if (
+                corner.state.currentLevel >= corner.state.targetLevel ||
+                (corner.state.lastWipedAt !== 0 && now - corner.state.lastWipedAt <= 5000)
+              ) {
+                continue;
+              }
               const cw = Math.min(72, Math.max(24, corner.w * corner.state.widthRatio));
               const cx = corner.side === "left" ? corner.x + cw * 0.5 : corner.x + corner.w - cw * 0.5;
               if (Math.abs(f.x - cx) < cw * 0.65 && Math.abs(f.y - corner.y) < 4) {
-                corner.state.currentLevel = Math.min(corner.state.targetLevel, corner.state.currentLevel + 0.004);
+                corner.state.currentLevel = Math.min(corner.state.targetLevel, corner.state.currentLevel + 0.005);
               }
             }
             drawSnowflake(frontCtx, f, wind, true);
