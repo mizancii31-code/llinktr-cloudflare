@@ -1181,6 +1181,44 @@ async function handleApi(path, method, request, url, env, db) {
     return jsonResponse({ ok: true });
   }
 
+  if (path === "/api/public/report-page" && method === "POST") {
+    if (!verifySameOrigin(request)) throw new ApiError(403, "Geçersiz istek kaynağı.");
+    const ipH = await clientIpHash(request, secret);
+    if (!allowRate(`report:${ipH}`, 6, 300)) {
+      throw new ApiError(429, "Çok fazla ihbar gönderdiniz. Lütfen biraz bekleyin.");
+    }
+    const body = await readJsonBody(request);
+    let slug;
+    try {
+      slug = normalizeSlug(body.slug);
+    } catch (err) {
+      throw new ApiError(400, err.message);
+    }
+    const pageRow = await db.prepare("SELECT id, slug, title FROM pages WHERE slug = ?").bind(slug).first();
+    if (!pageRow) throw new ApiError(404, "İhbar edilen sayfa bulunamadı.");
+    const reason = String(body.reason || "Diğer").trim().slice(0, 80) || "Diğer";
+    const details = String(body.details || "").trim().slice(0, 1500);
+    if (details.length < 8) {
+      throw new ApiError(400, "Açıklama en az 8 karakter olmalıdır.");
+    }
+    let reporterEmail = "anonim@llinktr.com";
+    const rawEmail = String(body.reporter_email || "").trim();
+    if (rawEmail) {
+      try {
+        reporterEmail = normalizeEmail(rawEmail);
+      } catch (err) {
+        throw new ApiError(400, err.message);
+      }
+    }
+    const subject = `İhbar: /@${pageRow.slug} — ${reason}`.slice(0, 120);
+    const fullMessage = `Sayfa: ${pageRow.title} (/@${pageRow.slug})\nNeden: ${reason}\n\n${details}`.slice(0, 2000);
+    await db
+      .prepare("INSERT INTO contact_messages (name, email, subject, message, status, created_at) VALUES (?, ?, ?, ?, 'new', ?)")
+      .bind(`/@${pageRow.slug} İhbarı`, reporterEmail, subject, fullMessage, utcNowIso())
+      .run();
+    return jsonResponse({ ok: true });
+  }
+
   // --- Auth APIs ---
   if (path === "/api/auth/register" && method === "POST") {
     if (!verifySameOrigin(request)) throw new ApiError(403, "Geçersiz istek kaynağı.");
@@ -1279,15 +1317,32 @@ async function handleApi(path, method, request, url, env, db) {
   if ((path === "/api/auth/profile" || path === "/api/account/profile") && method === "PATCH") {
     const { user } = await requireUser(request, env);
     const body = await readJsonBody(request);
+    const curRow = await db.prepare("SELECT email, password_hash, password_salt FROM users WHERE id = ?").bind(user.id).first();
     if (body.full_name !== undefined && body.full_name !== null) {
       const cleanName = String(body.full_name).trim().slice(0, 80);
       if (cleanName.length < 2) throw new ApiError(400, "Ad soyad en az 2 karakter olmalıdır.");
       await db.prepare("UPDATE users SET full_name = ? WHERE id = ?").bind(cleanName, user.id).run();
     }
+    if (body.email !== undefined && body.email !== null && String(body.email).trim() !== "") {
+      let cleanEmail;
+      try {
+        cleanEmail = normalizeEmail(body.email);
+      } catch (err) {
+        throw new ApiError(400, err.message);
+      }
+      if (cleanEmail !== String(curRow.email || "").toLowerCase()) {
+        if (!body.current_password || !(await verifyPassword(String(body.current_password), curRow.password_hash, curRow.password_salt))) {
+          throw new ApiError(400, "E-posta değişikliği için mevcut parolanız doğrulanmalıdır.");
+        }
+        const dup = await db.prepare("SELECT id FROM users WHERE email = ? AND id != ?").bind(cleanEmail, user.id).first();
+        if (dup) throw new ApiError(409, "Bu e-posta adresi başka bir hesapta zaten kullanılıyor.");
+        await db.prepare("UPDATE users SET email = ? WHERE id = ?").bind(cleanEmail, user.id).run();
+        await recordAudit(db, user.id, "user_email_update", "user", user.id, { email: cleanEmail });
+      }
+    }
     if (body.new_password) {
       if (String(body.new_password).length < 8) throw new ApiError(400, "Yeni parola en az 8 karakter olmalıdır.");
-      const row = await db.prepare("SELECT password_hash, password_salt FROM users WHERE id = ?").bind(user.id).first();
-      if (!body.current_password || !(await verifyPassword(String(body.current_password), row.password_hash, row.password_salt))) {
+      if (!body.current_password || !(await verifyPassword(String(body.current_password), curRow.password_hash, curRow.password_salt))) {
         throw new ApiError(400, "Mevcut parolanız hatalı.");
       }
       const { hash: pwHash, salt: pwSalt } = await hashPassword(String(body.new_password));
@@ -2257,11 +2312,25 @@ async function handleApi(path, method, request, url, env, db) {
   if (aUserMatch && method === "PATCH") {
     const { user: admin } = await requireAdmin(request, env);
     const userId = Number(aUserMatch[1]);
-    const target = await db.prepare("SELECT id, username FROM users WHERE id = ?").bind(userId).first();
+    const target = await db.prepare("SELECT id, username, email FROM users WHERE id = ?").bind(userId).first();
     if (!target) throw new ApiError(404, "Kullanıcı bulunamadı.");
     const body = await readJsonBody(request);
     if (userId === admin.id && body.is_active === false) {
       throw new ApiError(400, "Kendi Süper Admin hesabınızı askıya alamazsınız.");
+    }
+    if (body.email !== undefined && body.email !== null && String(body.email).trim() !== "") {
+      let cleanEmail;
+      try {
+        cleanEmail = normalizeEmail(body.email);
+      } catch (err) {
+        throw new ApiError(400, err.message);
+      }
+      if (cleanEmail !== String(target.email || "").toLowerCase()) {
+        const dup = await db.prepare("SELECT id FROM users WHERE email = ? AND id != ?").bind(cleanEmail, userId).first();
+        if (dup) throw new ApiError(409, "Bu e-posta adresi başka bir kullanıcıda zaten kayıtlı.");
+        await db.prepare("UPDATE users SET email = ? WHERE id = ?").bind(cleanEmail, userId).run();
+        await recordAudit(db, admin.id, "admin31_user_email_update", "user", userId, { email: cleanEmail });
+      }
     }
     if (body.is_active !== undefined && body.is_active !== null) {
       await db.prepare("UPDATE users SET is_active = ? WHERE id = ?").bind(body.is_active ? 1 : 0, userId).run();

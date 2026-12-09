@@ -283,6 +283,20 @@
 
       const act = document.createElement("td");
       const row = window.LL.createEl("div", "action-row");
+      const eBtn = window.LL.createEl("button", "btn btn-outline btn-sm", "E-posta Değiştir");
+      eBtn.type = "button";
+      eBtn.addEventListener("click", async function () {
+        const nextEmail = window.prompt("@" + u.username + " için yeni e-posta / Gmail adresini girin:", u.email || "");
+        if (nextEmail === null) return;
+        const trimmed = String(nextEmail).trim();
+        if (!trimmed || trimmed === String(u.email || "").trim()) return;
+        try {
+          await window.LL.apiJson("/api/admin31/users/" + u.id, { method: "PATCH", body: JSON.stringify({ email: trimmed }) }, csrf);
+          window.LL.showToast("Kullanıcı e-postası güncellendi.", "success");
+          renderUsers(search.value);
+        } catch (err) { window.LL.showToast(err.message, "error"); }
+      });
+      row.appendChild(eBtn);
       if (u.id !== currentUserId) {
         const tBtn = window.LL.createEl("button", "btn btn-outline btn-sm", u.is_active ? "Askıya Al" : "Aktifleştir");
         tBtn.type = "button";

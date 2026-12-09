@@ -259,14 +259,37 @@
   document.getElementById("acc-close").addEventListener("click", function () { accModal.classList.add("hidden"); });
   document.getElementById("account-form").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const payload = { full_name: document.getElementById("acc-fullname").value.trim() };
+    const emailInput = document.getElementById("acc-email");
+    const newEmail = emailInput ? emailInput.value.trim().toLowerCase() : "";
+    const initialEmail = emailInput ? (emailInput.getAttribute("data-initial-email") || "").trim().toLowerCase() : "";
+    const curPw = document.getElementById("acc-cur-pw").value;
     const np = document.getElementById("acc-new-pw").value;
+    const payload = { full_name: document.getElementById("acc-fullname").value.trim() };
+    const emailChanged = Boolean(emailInput && newEmail && newEmail !== initialEmail);
+    if (emailChanged) {
+      if (!curPw) {
+        window.LL.showToast("E-posta değişikliği için mevcut parolanızı girmelisiniz.", "error");
+        return;
+      }
+      payload.email = newEmail;
+      payload.current_password = curPw;
+    }
     if (np) {
-      payload.current_password = document.getElementById("acc-cur-pw").value;
+      if (!curPw) {
+        window.LL.showToast("Parola değişikliği için mevcut parolanızı girmelisiniz.", "error");
+        return;
+      }
+      payload.current_password = curPw;
       payload.new_password = np;
     }
     try {
-      await window.LL.apiJson("/api/auth/profile", { method: "PATCH", body: JSON.stringify(payload) }, csrf);
+      const res = await window.LL.apiJson("/api/auth/profile", { method: "PATCH", body: JSON.stringify(payload) }, csrf);
+      if (emailInput && res.user && res.user.email) {
+        emailInput.value = res.user.email;
+        emailInput.setAttribute("data-initial-email", res.user.email);
+      }
+      document.getElementById("acc-cur-pw").value = "";
+      document.getElementById("acc-new-pw").value = "";
       accModal.classList.add("hidden");
       window.LL.showToast("Hesap bilgileri güncellendi.", "success");
     } catch (err) {

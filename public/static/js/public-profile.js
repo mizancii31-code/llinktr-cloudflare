@@ -155,4 +155,82 @@
       });
     }
   });
+
+  // Floating bottom-right scroll controls (↑ / ↓)
+  const scrollUpBtn = document.getElementById("pub-scroll-up");
+  const scrollDownBtn = document.getElementById("pub-scroll-down");
+  if (scrollUpBtn) {
+    scrollUpBtn.addEventListener("click", function () {
+      const step = Math.max(240, Math.round(window.innerHeight * 0.78));
+      window.scrollBy({ top: -step, behavior: "smooth" });
+    });
+  }
+  if (scrollDownBtn) {
+    scrollDownBtn.addEventListener("click", function () {
+      const step = Math.max(240, Math.round(window.innerHeight * 0.78));
+      window.scrollBy({ top: step, behavior: "smooth" });
+    });
+  }
+
+  // Floating bottom-left report button & modal
+  const reportOpenBtn = document.getElementById("pub-report-open");
+  const reportModal = document.getElementById("pub-report-modal");
+  const reportCloseBtn = document.getElementById("pub-report-close");
+  const reportCancelBtn = document.getElementById("pub-report-cancel");
+  const reportForm = document.getElementById("pub-report-form");
+
+  function openReportModal() {
+    if (reportModal) reportModal.classList.remove("hidden");
+  }
+  function closeReportModal() {
+    if (reportModal) reportModal.classList.add("hidden");
+  }
+
+  if (reportOpenBtn && reportModal) {
+    reportOpenBtn.addEventListener("click", openReportModal);
+  }
+  if (reportCloseBtn) reportCloseBtn.addEventListener("click", closeReportModal);
+  if (reportCancelBtn) reportCancelBtn.addEventListener("click", closeReportModal);
+  if (reportModal) {
+    reportModal.addEventListener("click", function (e) {
+      if (e.target === reportModal) closeReportModal();
+    });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeReportModal();
+  });
+
+  if (reportForm) {
+    reportForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const submitBtn = reportForm.querySelector("button[type='submit']");
+      const slug = reportForm.getAttribute("data-slug") || "";
+      const reason = document.getElementById("pub-report-reason").value.trim();
+      const details = document.getElementById("pub-report-details").value.trim();
+      const email = document.getElementById("pub-report-email").value.trim();
+      if (details.length < 8) {
+        window.LL.showToast("Lütfen en az 8 karakter açıklama yazın.", "error");
+        return;
+      }
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        await window.LL.apiJson("/api/public/report-page", {
+          method: "POST",
+          body: JSON.stringify({
+            slug: slug,
+            reason: reason,
+            details: details,
+            reporter_email: email,
+          }),
+        });
+        reportForm.reset();
+        closeReportModal();
+        window.LL.showToast("İhbarınız güvenlik ekibine iletildi.", "success");
+      } catch (err) {
+        window.LL.showToast(err.message || "İhbar gönderilemedi.", "error");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
 })();

@@ -944,6 +944,156 @@ a.bio-card:hover {
   height: 18px;
 }
 
+.pub-scroll-controls {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pub-report-wrap {
+  position: fixed;
+  left: 16px;
+  bottom: 18px;
+  z-index: 45;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pub-float-fab {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.34);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.pub-float-fab:hover,
+.pub-float-fab:focus-visible {
+  transform: scale(1.07);
+  background: var(--bio-accent);
+  color: var(--bio-btn-text);
+  border-color: transparent;
+  outline: none;
+}
+
+.pub-float-fab svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pub-report-fab:hover,
+.pub-report-fab:focus-visible {
+  background: #f59e0b;
+  color: #0f172a;
+}
+
+.pub-report-tooltip {
+  position: relative;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #18181b;
+  color: #fafafa;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.pub-report-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: #18181b;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transform: rotate(45deg);
+}
+
+.pub-report-wrap:hover .pub-report-tooltip,
+.pub-report-wrap:focus-within .pub-report-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pub-report-card {
+  max-width: 440px;
+  text-align: left;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+}
+
+.pub-report-card .modal-header {
+  border-bottom-color: #e2e8f0;
+}
+
+.pub-report-card h3 {
+  color: #0f172a;
+}
+
+.pub-report-card .field label {
+  color: #334155;
+}
+
+.pub-report-card .input,
+.pub-report-card .select,
+.pub-report-card .textarea {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.pub-report-card .input:focus,
+.pub-report-card .select:focus,
+.pub-report-card .textarea:focus {
+  border-color: #0f172a;
+}
+
+@media (max-width: 520px) {
+  .pub-scroll-controls {
+    right: 12px;
+    bottom: 14px;
+    gap: 6px;
+  }
+
+  .pub-report-wrap {
+    left: 12px;
+    bottom: 14px;
+  }
+
+  .pub-float-fab {
+    width: 38px;
+    height: 38px;
+  }
+
+  .pub-float-fab svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 .share-modal-card {
   max-width: 420px;
   text-align: center;

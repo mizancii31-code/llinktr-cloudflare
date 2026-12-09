@@ -59,7 +59,7 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
   <link rel="stylesheet" href="/static/css/design-system.css?v=9">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=8">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=9">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
@@ -893,7 +893,7 @@ export function renderDashboardPage({ currentUser, csrfToken, maxPages = 10, max
 </main>
 <div id="create-page-modal" class="modal-backdrop hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cp-title-head"><div class="modal-header"><h3 id="cp-title-head">Yeni Bio-Link Sayfası Oluştur</h3><button type="button" id="cp-close" class="btn btn-ghost btn-sm">Kapat</button></div><form id="create-page-form"><div class="field"><label for="cp-slug">Kısa Adres (llinktr.com/@adres)</label><input id="cp-slug" class="input" type="text" required minlength="3" maxlength="40" placeholder="orn-marka-magaza"></div><div class="field"><label for="cp-title">Sayfa Başlığı</label><input id="cp-title" class="input" type="text" required minlength="2" maxlength="80" placeholder="Örn. Stüdyo Vitrini"></div><div class="field"><label for="cp-bio">Kısa Açıklama</label><textarea id="cp-bio" class="textarea" maxlength="280" placeholder="Takipçilerini karşılayan kısa bio..."></textarea></div><div class="field"><label for="cp-layout">Düzen Modu</label><select id="cp-layout" class="select"><option value="bento">Bento Grid (2 Sütun Modüler)</option><option value="list">Klasik Liste (Tek Sütun)</option></select></div><div style="display:flex; justify-content:flex-end; gap:8px;"><button type="button" id="cp-cancel" class="btn btn-outline">Vazgeç</button><button type="submit" id="cp-submit" class="btn btn-primary">Oluştur &amp; Düzenle</button></div></form></div></div>
 <div id="analytics-modal" class="modal-backdrop hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="an-title"><div class="modal-header"><h3 id="an-title">Sayfa Analizi</h3><button type="button" id="an-close" class="btn btn-ghost btn-sm">Kapat</button></div><div id="an-body"></div></div></div>
-<div id="account-modal" class="modal-backdrop hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="acc-title"><div class="modal-header"><h3 id="acc-title">Hesap Ayarları</h3><button type="button" id="acc-close" class="btn btn-ghost btn-sm">Kapat</button></div><form id="account-form"><div class="field"><label for="acc-fullname">Ad Soyad / Marka</label><input id="acc-fullname" class="input" type="text" required minlength="2" maxlength="80" value="${esc(currentUser.full_name)}"></div><div class="field"><label for="acc-cur-pw">Mevcut Parola (Parola değişecekse)</label><input id="acc-cur-pw" class="input" type="password" placeholder="••••••••"></div><div class="field"><label for="acc-new-pw">Yeni Parola (İsteğe bağlı)</label><input id="acc-new-pw" class="input" type="password" minlength="8" placeholder="En az 8 karakter"></div><button type="submit" class="btn btn-primary" style="width:100%;">Değişiklikleri Kaydet</button></form></div></div>
+<div id="account-modal" class="modal-backdrop hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="acc-title"><div class="modal-header"><h3 id="acc-title">Hesap Ayarları</h3><button type="button" id="acc-close" class="btn btn-ghost btn-sm">Kapat</button></div><form id="account-form"><div class="field"><label for="acc-fullname">Ad Soyad / Marka</label><input id="acc-fullname" class="input" type="text" required minlength="2" maxlength="80" value="${esc(currentUser.full_name)}"></div><div class="field"><label for="acc-email">E-posta / Gmail Adresi</label><input id="acc-email" class="input" type="email" required maxlength="140" value="${esc(currentUser.email)}" data-initial-email="${esc(currentUser.email)}" placeholder="ornek@gmail.com"></div><div class="field"><label for="acc-cur-pw">Mevcut Parola (E-posta veya parola değişecekse)</label><input id="acc-cur-pw" class="input" type="password" placeholder="••••••••"></div><div class="field"><label for="acc-new-pw">Yeni Parola (İsteğe bağlı)</label><input id="acc-new-pw" class="input" type="password" minlength="8" placeholder="En az 8 karakter"></div><button type="submit" class="btn btn-primary" style="width:100%;">Değişiklikleri Kaydet</button></form></div></div>
 <script id="hub-bootstrap" type="application/json">${safeJson({ csrf_token: csrfToken, max_pages: maxPages, max_blocks: maxBlocks })}</script>`;
 
   return renderBase({
@@ -902,7 +902,7 @@ export function renderDashboardPage({ currentUser, csrfToken, maxPages = 10, max
     seoRobots: "noindex, nofollow",
     headExtra: `<link rel="stylesheet" href="/static/css/dashboard.css?v=6">`,
     body,
-    scripts: `<script src="/static/js/dashboard-hub.js?v=3" defer></script>`,
+    scripts: `<script src="/static/js/dashboard-hub.js?v=4" defer></script>`,
   });
 }
 
@@ -1439,6 +1439,49 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     </div>
     <div class="share-claim-banner"><span><strong>llinktr.com/kullaniciadin</strong> ile kendi sayfanı kur</span><a class="btn btn-primary btn-sm" href="/kayit">Ücretsiz başla</a></div>
   </div>
+</div>
+<div class="pub-report-wrap">
+  <div class="pub-report-tooltip" role="tooltip">Bu linki ihbar et</div>
+  <button type="button" id="pub-report-open" class="pub-float-fab pub-report-fab" aria-label="Bu linki ihbar et" title="Bu linki ihbar et">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+  </button>
+</div>
+<div id="pub-scroll-controls" class="pub-scroll-controls" aria-label="Sayfa kaydırma kontrolleri">
+  <button type="button" id="pub-scroll-up" class="pub-float-fab" aria-label="Yukarı kaydır" title="Yukarı kaydır">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+  </button>
+  <button type="button" id="pub-scroll-down" class="pub-float-fab" aria-label="Aşağı kaydır" title="Aşağı kaydır">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+  </button>
+</div>
+<div id="pub-report-modal" class="modal-backdrop hidden">
+  <div class="modal-card pub-report-card" role="dialog" aria-modal="true" aria-labelledby="pub-report-title">
+    <div class="modal-header"><h3 id="pub-report-title">Bu linki ihbar et (@${esc(page.slug)})</h3><button type="button" id="pub-report-close" class="btn btn-ghost btn-sm" style="color:#475569;">Kapat</button></div>
+    <form id="pub-report-form" data-slug="${esc(page.slug)}">
+      <div class="field">
+        <label for="pub-report-reason">İhbar Nedeni</label>
+        <select id="pub-report-reason" class="select">
+          <option value="Sahte / Dolandırıcılık">Sahte / Dolandırıcılık</option>
+          <option value="Spam / Yanıltıcı İçerik">Spam / Yanıltıcı İçerik</option>
+          <option value="Telif / Marka İhlali">Telif / Marka İhlali</option>
+          <option value="Uygunsuz İçerik">Uygunsuz İçerik</option>
+          <option value="Diğer">Diğer</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pub-report-details">Açıklama</label>
+        <textarea id="pub-report-details" class="textarea" required minlength="8" maxlength="1500" placeholder="Sorunu kısaca açıklayın..."></textarea>
+      </div>
+      <div class="field">
+        <label for="pub-report-email">E-posta Adresiniz (İsteğe bağlı)</label>
+        <input id="pub-report-email" class="input" type="email" maxlength="140" placeholder="Geri dönüş isterseniz e-posta girin">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="pub-report-cancel" class="btn btn-outline btn-sm" style="color:#0f172a; border-color:#cbd5e1;">Vazgeç</button>
+        <button type="submit" class="btn btn-primary btn-sm">İhbarı Gönder</button>
+      </div>
+    </form>
+  </div>
 </div>`;
 
   return renderBase({
@@ -1455,7 +1498,7 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
 <script src="/static/js/map-renderer.js?v=7" defer></script>
-<script src="/static/js/public-profile.js?v=8" defer></script>`,
+<script src="/static/js/public-profile.js?v=9" defer></script>`,
   });
 }
 
@@ -1892,7 +1935,7 @@ export function renderAdminConsolePage({ currentUser, csrfToken, activeNav, page
     seoRobots: "noindex, nofollow",
     headExtra: `<link rel="stylesheet" href="/static/css/admin31.css?v=6">`,
     body,
-    scripts: `<script src="/static/js/admin31.js?v=6" defer></script>`,
+    scripts: `<script src="/static/js/admin31.js?v=7" defer></script>`,
   });
 }
 

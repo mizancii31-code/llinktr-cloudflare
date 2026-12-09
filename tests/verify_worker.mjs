@@ -234,6 +234,66 @@ async function run() {
   assert(Number(aStats.kpis?.total_pages || 0) >= 5, "Expected >= 5 total pages in analytics");
   console.log(`  [PASS] Admin31 login + analytics API (total_pages=${aStats.kpis.total_pages}, total_clicks=${aStats.kpis.total_clicks})`);
 
+  // 7. Public Floating Controls (Report + Bottom-Right Scroll) & Post-Signup Email/Gmail Change
+  const pubHtmlRes = await req("/@llinktr");
+  assert(pubHtmlRes.status === 200, "GET /@llinktr failed");
+  const pubHtml = await pubHtmlRes.text();
+  for (const marker of ['id="pub-scroll-up"', 'id="pub-scroll-down"', 'id="pub-report-open"', "Bu linki ihbar et"]) {
+    assert(pubHtml.includes(marker), `Public profile /@llinktr missing marker: ${marker}`);
+  }
+  console.log(`  [PASS] /@llinktr floating bottom-right scroll & bottom-left report UI rendered`);
+
+  const reportRes = await req("/api/public/report-page", {
+    method: "POST",
+    body: {
+      slug: `cfpage-${suffix}`,
+      reason: "Spam / Yanıltıcı İçerik",
+      details: "Otomatik güvenlik ihbar testi.",
+      reporter_email: `ihbar_${suffix}@gmail.com`,
+    },
+  });
+  assert(reportRes.status === 200, `POST /api/public/report-page status=${reportRes.status}`);
+  console.log(`  [PASS] POST /api/public/report-page saved report (200)`);
+
+  const badEmailRes = await req("/api/auth/profile", {
+    method: "PATCH",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: { email: `cfuser_new_${suffix}@gmail.com` },
+  });
+  assert(badEmailRes.status === 400, `Email change without password expected 400, got ${badEmailRes.status}`);
+
+  const newGmail = `cfuser_new_${suffix}@gmail.com`;
+  const okEmailRes = await req("/api/auth/profile", {
+    method: "PATCH",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: { email: newGmail, current_password: "Password!123" },
+  });
+  assert(okEmailRes.status === 200, `Email change with password expected 200, got ${okEmailRes.status}`);
+  const okEmailJson = await okEmailRes.json();
+  assert(okEmailJson.user?.email === newGmail, `Expected updated email ${newGmail}, got ${okEmailJson.user?.email}`);
+
+  const loginNewEmailRes = await req("/api/auth/login", {
+    method: "POST",
+    jar: new CookieJar(),
+    body: { identifier: newGmail, password: "Password!123" },
+  });
+  assert(loginNewEmailRes.status === 200, `Login with new Gmail expected 200, got ${loginNewEmailRes.status}`);
+  console.log(`  [PASS] Self-service Gmail change + re-login verified`);
+
+  const createdUserId = okEmailJson.user?.id || regData.user?.id;
+  assert(Boolean(createdUserId), "Missing created user id in profile/register response");
+  const adminGmail = `cfuser_admin_${suffix}@gmail.com`;
+  const admEmailRes = await req(`/api/admin31/users/${createdUserId}`, {
+    method: "PATCH",
+    jar: jarAdmin,
+    csrf: adminCsrf,
+    body: { email: adminGmail },
+  });
+  assert(admEmailRes.status === 200, `Admin email update expected 200, got ${admEmailRes.status}`);
+  console.log(`  [PASS] Admin31 user email/Gmail override verified (${adminGmail})`);
+
   console.log("ALL E2E CHECKS PASSED!");
 }
 
