@@ -361,10 +361,23 @@ async function run() {
       title: "Örnek Marka Logosu",
       subtitle: "Yetkili Satıcı",
       url: "https://example.com",
-      config: { image_url: "/static/assets/images/avatar-selin.jpg", logo_size: "md", logo_shape: "circle", logo_fit: "cover" },
+      config: { image_url: "/static/assets/images/avatar-selin.jpg", logo_size: "md", logo_shape: "circle", logo_fit: "cover", title_size: "lg" },
     },
   });
   assert(logoBlockRes.status === 201, `logo block expected 201, got ${logoBlockRes.status}`);
+
+  const headBlockRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "header",
+      title: "Öne Çıkan Koleksiyon",
+      subtitle: "Yeni Sezon",
+      config: { heading_size: "xl", align: "center", tone: "text", uppercase: false },
+    },
+  });
+  assert(headBlockRes.status === 201, `header block expected 201, got ${headBlockRes.status}`);
 
   const igEmbedRes = await req(`/api/pages/${pageId}/blocks`, {
     method: "POST",
@@ -442,6 +455,10 @@ async function run() {
     "--bio-muted: rgba(243, 237, 230, 0.84)",
     "Playfair Display",
     "bio-logo-block",
+    "bio-logo-title-lg",
+    "bio-head-size-xl",
+    "bio-head-align-center",
+    "bio-section-header-sub",
     "bio-ig-showcase-card",
     "https://www.instagram.com/p/Cx12345AbCd/embed/captioned/",
     "/static/assets/logos/location.svg",

@@ -59,7 +59,7 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
   <link rel="stylesheet" href="/static/css/design-system.css?v=10">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=12">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=13">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
@@ -209,11 +209,20 @@ function renderStageVars(theme) {
   return `--bio-bg: ${esc(theme.bg_css)}; --bio-bg-size: ${esc(theme.bg_size)}; --bio-fade-color: ${esc(theme.fade_color)}; --bio-card: ${esc(theme.card_bg)}; --bio-border: ${esc(theme.card_border)}; --bio-text: ${esc(theme.text_color)}; --bio-muted: ${esc(theme.muted_color)}; --bio-accent: ${esc(theme.accent_color)}; --bio-btn-bg: ${esc(theme.button_bg)}; --bio-btn-text: ${esc(theme.button_text)}; --bio-btn-border: ${esc(theme.button_border)}; --bio-radius: ${esc(theme.button_radius_css)}; --bio-font-heading: ${esc(theme.font_heading)}; --bio-font-body: ${esc(theme.font_body)};`;
 }
 
+function renderHeaderMarkup(b, cfg) {
+  const hasCfg = Boolean(cfg && cfg.heading_size);
+  const hSize = ["sm", "md", "lg", "xl"].includes(cfg.heading_size) ? cfg.heading_size : "sm";
+  const align = ["left", "center", "right"].includes(cfg.align) ? cfg.align : (hasCfg ? "center" : "left");
+  const tone = ["text", "accent"].includes(cfg.tone) ? cfg.tone : (hasCfg ? "text" : "accent");
+  const upper = hasCfg ? Boolean(cfg.uppercase) : true;
+  return `<div class="bio-block"><div class="bio-section-header bio-head-align-${esc(align)} bio-head-size-${esc(hSize)} bio-head-tone-${esc(tone)}${upper ? " bio-head-upper" : ""}"><div class="bio-section-header-title">${esc(b.title)}</div>${b.subtitle ? `<div class="bio-section-header-sub">${esc(b.subtitle)}</div>` : ""}</div></div>`;
+}
+
 function renderHeroPreviewBlock(b, slug, socialPlatforms, commercePresets) {
   const cfg = b.config || {};
   const href = `/@${esc(slug)}`;
   if (b.block_type === "header") {
-    return `<div class="bio-block"><div class="bio-section-header">${esc(b.title)}</div></div>`;
+    return renderHeaderMarkup(b, cfg);
   }
   if (b.block_type === "divider") {
     return `<div class="bio-block"><div class="bio-divider bio-divider-solid"></div></div>`;
@@ -331,11 +340,12 @@ function renderHeroPreviewBlock(b, slug, socialPlatforms, commercePresets) {
     const lSize = ["sm", "md", "lg"].includes(cfg.logo_size) ? cfg.logo_size : "md";
     const lShape = cfg.logo_shape === "rounded" ? "rounded" : "circle";
     const lFit = cfg.logo_fit === "contain" ? "contain" : "cover";
+    const tSize = ["sm", "md", "lg", "xl"].includes(cfg.title_size) ? cfg.title_size : "md";
     const tag = b.url ? "a" : "div";
     const attr = b.url ? `href="${href}"` : "";
     return `<div class="bio-block"><${tag} class="bio-logo-block" ${attr}>
       <span class="bio-logo-avatar bio-logo-${esc(lSize)} bio-logo-shape-${esc(lShape)} bio-logo-fit-${esc(lFit)}"><img src="${esc(cfg.image_url || "/static/assets/brand/favicon.png")}" alt="${esc(b.title || "Logo")}" loading="lazy"></span>
-      ${b.title ? `<span class="bio-logo-title">${esc(b.title)}</span>` : ""}
+      ${b.title ? `<span class="bio-logo-title bio-logo-title-${esc(tSize)}">${esc(b.title)}</span>` : ""}
       ${b.subtitle ? `<span class="bio-logo-sub">${esc(b.subtitle)}</span>` : ""}
     </${tag}></div>`;
   }
@@ -1219,7 +1229,7 @@ export function renderBuilderPage({
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
 <script src="/static/js/map-renderer.js?v=7" defer></script>
-<script src="/static/js/builder.js?v=12" defer></script>`,
+<script src="/static/js/builder.js?v=13" defer></script>`,
   });
 }
 
@@ -1239,7 +1249,7 @@ function renderPublicSocialBar(page, socialPlatforms, posClass = "") {
 function renderPublicBlock(b, socialPlatforms, commercePresets) {
   const cfg = b.config || {};
   if (b.block_type === "header") {
-    return `<div class="bio-block"><div class="bio-section-header">${esc(b.title)}</div></div>`;
+    return renderHeaderMarkup(b, cfg);
   }
   if (b.block_type === "divider") {
     const dStyle = cfg.line_style || "solid";
@@ -1287,9 +1297,10 @@ function renderPublicBlock(b, socialPlatforms, commercePresets) {
     const lSize = ["sm", "md", "lg"].includes(cfg.logo_size) ? cfg.logo_size : "md";
     const lShape = cfg.logo_shape === "rounded" ? "rounded" : "circle";
     const lFit = cfg.logo_fit === "contain" ? "contain" : "cover";
+    const tSize = ["sm", "md", "lg", "xl"].includes(cfg.title_size) ? cfg.title_size : "md";
     const imgSrc = cfg.image_url || "/static/assets/brand/favicon.png";
     const inner = `<span class="bio-logo-avatar bio-logo-${esc(lSize)} bio-logo-shape-${esc(lShape)} bio-logo-fit-${esc(lFit)}"><img src="${esc(imgSrc)}" alt="${esc(b.title || "Marka Logosu")}" loading="lazy"></span>
-      ${b.title ? `<span class="bio-logo-title">${esc(b.title)}</span>` : ""}
+      ${b.title ? `<span class="bio-logo-title bio-logo-title-${esc(tSize)}">${esc(b.title)}</span>` : ""}
       ${b.subtitle ? `<span class="bio-logo-sub">${esc(b.subtitle)}</span>` : ""}`;
     if (b.url) {
       return `<div class="bio-block"><a class="bio-logo-block" data-track-block="${b.id}" href="/r/${b.id}" target="_blank" rel="noopener noreferrer">${inner}</a></div>`;

@@ -433,6 +433,14 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
   try {
     if (blockType === "header") {
       cleanSize = "full";
+      const hSizeRaw = String(cfg.heading_size || "md").trim().toLowerCase();
+      const headingSize = ["sm", "md", "lg", "xl"].includes(hSizeRaw) ? hSizeRaw : "md";
+      const alignRaw = String(cfg.align || "center").trim().toLowerCase();
+      const align = ["left", "center", "right"].includes(alignRaw) ? alignRaw : "center";
+      const toneRaw = String(cfg.tone || "text").trim().toLowerCase();
+      const tone = ["text", "accent"].includes(toneRaw) ? toneRaw : "text";
+      const uppercase = Boolean(cfg.uppercase);
+      cleanCfg = { heading_size: headingSize, align, tone, uppercase };
     } else if (blockType === "text") {
       cleanSize = "full";
       const alignRaw = String(cfg.align || "center").trim().toLowerCase();
@@ -447,7 +455,9 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
       const lSize = ["sm", "md", "lg"].includes(String(cfg.logo_size || "md").toLowerCase()) ? String(cfg.logo_size).toLowerCase() : "md";
       const lShape = ["circle", "rounded"].includes(String(cfg.logo_shape || "circle").toLowerCase()) ? String(cfg.logo_shape).toLowerCase() : "circle";
       const lFit = ["cover", "contain"].includes(String(cfg.logo_fit || "cover").toLowerCase()) ? String(cfg.logo_fit).toLowerCase() : "cover";
-      cleanCfg = { image_url: imgUrl, logo_size: lSize, logo_shape: lShape, logo_fit: lFit };
+      const tSizeRaw = String(cfg.title_size || "md").trim().toLowerCase();
+      const titleSize = ["sm", "md", "lg", "xl"].includes(tSizeRaw) ? tSizeRaw : "md";
+      cleanCfg = { image_url: imgUrl, logo_size: lSize, logo_shape: lShape, logo_fit: lFit, title_size: titleSize };
     } else if (blockType === "divider") {
       cleanSize = "full";
       const lStyleRaw = String(cfg.line_style || "solid").trim().toLowerCase();

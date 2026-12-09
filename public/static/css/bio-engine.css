@@ -526,13 +526,85 @@ a.bio-card:hover {
 }
 
 .bio-section-header {
-  padding: 8px 4px 2px;
+  padding: 10px 4px 4px;
   font-family: var(--bio-font-heading);
-  font-size: 0.78rem;
+  color: var(--bio-text);
+  overflow-wrap: anywhere;
+}
+
+.bio-section-header-title {
+  font-family: var(--bio-font-heading);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  line-height: 1.25;
+}
+
+.bio-section-header-sub {
+  font-family: var(--bio-font-body);
+  font-size: 0.86rem;
+  color: var(--bio-muted);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.bio-head-align-center {
+  text-align: center;
+}
+
+.bio-head-align-left {
+  text-align: left;
+}
+
+.bio-head-align-right {
+  text-align: right;
+}
+
+.bio-head-tone-text,
+.bio-head-tone-text .bio-section-header-title {
+  color: var(--bio-text);
+}
+
+.bio-head-tone-accent,
+.bio-head-tone-accent .bio-section-header-title {
   color: var(--bio-accent);
+}
+
+.bio-head-upper .bio-section-header-title {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.bio-head-size-sm .bio-section-header-title {
+  font-size: 0.84rem;
+}
+
+.bio-head-size-md .bio-section-header-title {
+  font-size: 1.15rem;
+}
+
+.bio-head-size-lg .bio-section-header-title {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.bio-head-size-xl .bio-section-header-title {
+  font-size: 1.78rem;
+  letter-spacing: -0.025em;
+}
+
+.bio-logo-title-sm {
+  font-size: 0.86rem;
+}
+
+.bio-logo-title-md {
+  font-size: 1.02rem;
+}
+
+.bio-logo-title-lg {
+  font-size: 1.28rem;
+}
+
+.bio-logo-title-xl {
+  font-size: 1.56rem;
 }
 
 .bio-text-card {

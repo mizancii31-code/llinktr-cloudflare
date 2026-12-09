@@ -736,6 +736,73 @@
     let socialRowState = null;
     let logoEditorState = null;
     let igEditorState = null;
+    let headerEditorState = null;
+
+    if (b.block_type === "header") {
+      fSub = makeInlineField("Alt Başlık (İsteğe bağlı)", "text", b.subtitle || "", "Örn. Kısa alt açıklama (boş bırakılabilir)");
+      sec1.appendChild(fSub.wrap);
+
+      const hasCfg = Boolean(cfg && cfg.heading_size);
+      const curSize = ["sm", "md", "lg", "xl"].includes(cfg.heading_size) ? cfg.heading_size : "sm";
+      const curAlign = ["left", "center", "right"].includes(cfg.align) ? cfg.align : (hasCfg ? "center" : "left");
+      const curTone = ["text", "accent"].includes(cfg.tone) ? cfg.tone : (hasCfg ? "text" : "accent");
+      const curUpper = hasCfg ? Boolean(cfg.uppercase) : true;
+
+      const hGrid1 = window.LL.createEl("div", "inline-grid-2");
+      const hSizeWrap = window.LL.createEl("div", "field");
+      hSizeWrap.appendChild(document.createElement("label")).textContent = "Başlık Boyutu";
+      const hSizeSel = document.createElement("select");
+      hSizeSel.className = "select";
+      [["sm", "Küçük (Etiket)"], ["md", "Orta (Standart)"], ["lg", "Büyük"], ["xl", "Çok Büyük (Vitrin)"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if (curSize === pair[0]) o.selected = true;
+        hSizeSel.appendChild(o);
+      });
+      hSizeSel.addEventListener("change", onDirty);
+      hSizeWrap.appendChild(hSizeSel);
+
+      const hAlignWrap = window.LL.createEl("div", "field");
+      hAlignWrap.appendChild(document.createElement("label")).textContent = "Hizalama";
+      const hAlignSel = document.createElement("select");
+      hAlignSel.className = "select";
+      [["center", "Ortalanmış"], ["left", "Sola Yaslı"], ["right", "Sağa Yaslı"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if (curAlign === pair[0]) o.selected = true;
+        hAlignSel.appendChild(o);
+      });
+      hAlignSel.addEventListener("change", onDirty);
+      hAlignWrap.appendChild(hAlignSel);
+      hGrid1.appendChild(hSizeWrap);
+      hGrid1.appendChild(hAlignWrap);
+      sec1.appendChild(hGrid1);
+
+      const hGrid2 = window.LL.createEl("div", "inline-grid-2");
+      const hToneWrap = window.LL.createEl("div", "field");
+      hToneWrap.appendChild(document.createElement("label")).textContent = "Renk Tonu";
+      const hToneSel = document.createElement("select");
+      hToneSel.className = "select";
+      [["text", "Ana Yazı Rengi"], ["accent", "Tema Vurgu Rengi"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if (curTone === pair[0]) o.selected = true;
+        hToneSel.appendChild(o);
+      });
+      hToneSel.addEventListener("change", onDirty);
+      hToneWrap.appendChild(hToneSel);
+
+      const fUpper = makeInlineField("Tümü Büyük Harf", "checkbox", curUpper, "");
+      fUpper.input.addEventListener("change", onDirty);
+      hGrid2.appendChild(hToneWrap);
+      hGrid2.appendChild(fUpper.wrap);
+      sec1.appendChild(hGrid2);
+
+      headerEditorState = { sizeSel: hSizeSel, alignSel: hAlignSel, toneSel: hToneSel, upperInput: fUpper.input };
+    }
 
     if (b.block_type === "logo") {
       fSub = makeInlineField("Kısa Alt Açıklama (İsteğe bağlı)", "text", b.subtitle || "", "Örn. Yetkili Bayi / Stüdyo");
@@ -784,6 +851,7 @@
       lgGrid.appendChild(lshWrap);
       sec1.appendChild(lgGrid);
 
+      const lgGrid2 = window.LL.createEl("div", "inline-grid-2");
       const fitWrap = window.LL.createEl("div", "field");
       fitWrap.appendChild(document.createElement("label")).textContent = "Görsel Yerleşimi";
       const fitSel = document.createElement("select");
@@ -797,9 +865,25 @@
       });
       fitSel.addEventListener("change", onDirty);
       fitWrap.appendChild(fitSel);
-      sec1.appendChild(fitWrap);
 
-      logoEditorState = { imgField: fLogoImg, sizeSel: lsSel, shapeSel: lshSel, fitSel: fitSel };
+      const tsWrap = window.LL.createEl("div", "field");
+      tsWrap.appendChild(document.createElement("label")).textContent = "Başlık Yazı Boyutu";
+      const tsSel = document.createElement("select");
+      tsSel.className = "select";
+      [["sm", "Küçük"], ["md", "Orta"], ["lg", "Büyük"], ["xl", "Çok Büyük"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.title_size || "md") === pair[0]) o.selected = true;
+        tsSel.appendChild(o);
+      });
+      tsSel.addEventListener("change", onDirty);
+      tsWrap.appendChild(tsSel);
+      lgGrid2.appendChild(fitWrap);
+      lgGrid2.appendChild(tsWrap);
+      sec1.appendChild(lgGrid2);
+
+      logoEditorState = { imgField: fLogoImg, sizeSel: lsSel, shapeSel: lshSel, fitSel: fitSel, titleSizeSel: tsSel };
     }
 
     if (["social", "button", "commerce", "image_card", "video"].includes(b.block_type)) {
@@ -1673,11 +1757,18 @@
           .map(function (it) { return { platform: it.platform, url: (it.url || "").trim() }; })
           .filter(function (it) { return Boolean(it.url); });
       }
+      if (headerEditorState) {
+        nextCfg.heading_size = headerEditorState.sizeSel.value;
+        nextCfg.align = headerEditorState.alignSel.value;
+        nextCfg.tone = headerEditorState.toneSel.value;
+        nextCfg.uppercase = Boolean(headerEditorState.upperInput.checked);
+      }
       if (logoEditorState) {
         nextCfg.image_url = logoEditorState.imgField.input.value.trim();
         nextCfg.logo_size = logoEditorState.sizeSel.value;
         nextCfg.logo_shape = logoEditorState.shapeSel.value;
         nextCfg.logo_fit = logoEditorState.fitSel.value;
+        nextCfg.title_size = logoEditorState.titleSizeSel.value;
       }
       if (igEditorState) {
         const igM = igEditorState.modeSel.value;
@@ -1943,7 +2034,7 @@
 
   const CORE_ITEMS = [
     { cat: "core", title: "Özel Link Butonu", desc: "Herhangi bir web sitesine yönlendir", color: "#D6FF00", iconName: "link", payload: { block_type: "button", title: "", subtitle: "", url: "", config: { highlight: false, badge: "" } } },
-    { cat: "core", title: "Bölüm Başlığı", desc: "Bloklarını bölümlere ayır", color: "#334155", icon: "H", payload: { block_type: "header", title: "", url: "" } },
+    { cat: "core", title: "Ek Başlık / Bölüm Başlığı", desc: "Boyutu ve hizalaması ayarlanabilen sayfa içi başlık", color: "#334155", icon: "H", payload: { block_type: "header", title: "", subtitle: "", url: "", config: { heading_size: "md", align: "center", tone: "text", uppercase: false } } },
     { cat: "core", title: "Ayırıcı Çizgi", desc: "Stil, kalınlık ve renk seçilebilir ayraç", color: "#475569", icon: "—", payload: { block_type: "divider", title: "", url: "", config: { line_style: "solid", thickness: 2, color: "" } } },
     { cat: "core", title: "Açıklama & Başlık Kartı", desc: "Başlık ve çok satırlı açıklama kutusu (Tel, Adres, Duyuru)", color: "#0284C7", icon: "T", payload: { block_type: "text", title: "", subtitle: "", url: "", config: { align: "center", text_size: "md" } } },
     { cat: "core", title: "Görsel Ekle (Vitrin Kartı)", desc: "İstediğin görseli ekle, link & butonla sun", color: "#EC4899", iconName: "image", payload: { block_type: "image_card", title: "", subtitle: "", url: "", config: { image_url: "", cta: "" } } },
@@ -2095,7 +2186,7 @@
       const quickRow = window.LL.createEl("div", "lib-quick-tiles");
       [
         { iconName: "link", label: "Link", onClick: function () { openBlockComposer(CORE_ITEMS[0].payload, "Özel Link Butonu"); } },
-        { iconText: "H", label: "Başlık", onClick: function () { openBlockComposer(CORE_ITEMS[1].payload, "Bölüm Başlığı"); } },
+        { iconText: "H", label: "Ek Başlık", onClick: function () { openBlockComposer(CORE_ITEMS[1].payload, "Ek Başlık / Bölüm Başlığı"); } },
         { iconText: "¶", label: "Açıklama", onClick: function () { openBlockComposer(CORE_ITEMS[3].payload, "Açıklama & Başlık Kartı"); } },
         { iconName: "circle", label: "Yuvarlak Logo", onClick: function () { openBlockComposer(CORE_ITEMS[6].payload, "Yuvarlak Logo / Marka"); } },
         { iconName: "image", label: "Görsel Ekle", onClick: function () { openBlockComposer(CORE_ITEMS[4].payload, "Görsel Ekle"); } },
@@ -3019,7 +3110,18 @@
       const cfg = b.config || {};
 
       if (b.block_type === "header") {
-        wrap.appendChild(window.LL.createEl("div", "bio-section-header", b.title));
+        const hasCfg = Boolean(cfg && cfg.heading_size);
+        const hSize = ["sm", "md", "lg", "xl"].includes(cfg.heading_size) ? cfg.heading_size : "sm";
+        const align = ["left", "center", "right"].includes(cfg.align) ? cfg.align : (hasCfg ? "center" : "left");
+        const tone = ["text", "accent"].includes(cfg.tone) ? cfg.tone : (hasCfg ? "text" : "accent");
+        const upper = hasCfg ? Boolean(cfg.uppercase) : true;
+        const hBox = window.LL.createEl(
+          "div",
+          "bio-section-header bio-head-align-" + align + " bio-head-size-" + hSize + " bio-head-tone-" + tone + (upper ? " bio-head-upper" : "")
+        );
+        hBox.appendChild(window.LL.createEl("div", "bio-section-header-title", b.title));
+        if (b.subtitle) hBox.appendChild(window.LL.createEl("div", "bio-section-header-sub", b.subtitle));
+        wrap.appendChild(hBox);
       } else if (b.block_type === "divider") {
         const dStyle = cfg.line_style || "solid";
         const dThick = cfg.thickness || 2;
@@ -3069,6 +3171,7 @@
         const lSize = ["sm", "md", "lg"].includes(cfg.logo_size) ? cfg.logo_size : "md";
         const lShape = cfg.logo_shape === "rounded" ? "rounded" : "circle";
         const lFit = cfg.logo_fit === "contain" ? "contain" : "cover";
+        const tSize = ["sm", "md", "lg", "xl"].includes(cfg.title_size) ? cfg.title_size : "md";
         const lWrap = window.LL.createEl("div", "bio-logo-block");
         const av = window.LL.createEl("span", "bio-logo-avatar bio-logo-" + lSize + " bio-logo-shape-" + lShape + " bio-logo-fit-" + lFit);
         const img = document.createElement("img");
@@ -3076,7 +3179,7 @@
         img.alt = b.title || "Logo";
         av.appendChild(img);
         lWrap.appendChild(av);
-        if (b.title) lWrap.appendChild(window.LL.createEl("span", "bio-logo-title", b.title));
+        if (b.title) lWrap.appendChild(window.LL.createEl("span", "bio-logo-title bio-logo-title-" + tSize, b.title));
         if (b.subtitle) lWrap.appendChild(window.LL.createEl("span", "bio-logo-sub", b.subtitle));
         wrap.appendChild(lWrap);
       } else if (b.block_type === "social" || b.block_type === "commerce") {

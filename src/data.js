@@ -146,7 +146,7 @@ export const BLOCK_TYPE_LABELS = {
   "contact": "İletişim Kartı",
   "text": "Açıklama Kartı",
   "logo": "Yuvarlak Logo / Marka",
-  "header": "Bölüm Başlığı",
+  "header": "Ek Başlık / Bölüm Başlığı",
   "divider": "Görsel Ayırıcı Çizgi"
 };
 
