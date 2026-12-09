@@ -196,7 +196,7 @@ async function run() {
   assert(scRes.status === 200, "social-click failed");
   console.log(`  [PASS] Block CRUD + /r/:id (302) + social-click tracked`);
 
-  // 5. Media Upload (250 KB Data URL support + oversize reject)
+  // 5. Media Upload (<=650 KB Data URL support in D1 + oversize >650 KB reject)
   const validPngB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
   const validPngBytes = Buffer.from(validPngB64, "base64");
   const formOk = new FormData();
@@ -206,14 +206,22 @@ async function run() {
   const upOkJson = await upOkRes.json();
   assert(String(upOkJson.url || "").startsWith("data:image/png;base64,"), "Expected Data URL from upload");
 
-  // Oversized > 250 KB file
-  const bigBytes = new Uint8Array(260 * 1024);
+  // ~320 KB valid PNG upload must now succeed (previously rejected >250 KB)
+  const medBytes = new Uint8Array(320 * 1024);
+  medBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+  const formMed = new FormData();
+  formMed.append("file", new Blob([medBytes], { type: "image/png" }), "medium.png");
+  const upMedRes = await req("/api/media/upload", { method: "POST", jar: jarUser, csrf: userCsrf, body: formMed });
+  assert(upMedRes.status === 200, `upload 320 KB PNG expected 200, got ${upMedRes.status}`);
+
+  // Oversized > 650 KB file must be rejected with 400
+  const bigBytes = new Uint8Array(700 * 1024);
   bigBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
   const formBig = new FormData();
   formBig.append("file", new Blob([bigBytes], { type: "image/png" }), "big.png");
   const upBigRes = await req("/api/media/upload", { method: "POST", jar: jarUser, csrf: userCsrf, body: formBig });
-  assert(upBigRes.status === 400, `oversize upload expected 400, got ${upBigRes.status}`);
-  console.log(`  [PASS] Media Upload (<=250 KB Data URL stored in D1, >250 KB rejected with 400)`);
+  assert(upBigRes.status === 400, `oversize >650 KB upload expected 400, got ${upBigRes.status}`);
+  console.log(`  [PASS] Media Upload (<=650 KB Data URL stored in D1, 320 KB passed, >650 KB rejected with 400)`);
 
   // 6. Admin31 Login & Analytics API
   const jarAdmin = new CookieJar();

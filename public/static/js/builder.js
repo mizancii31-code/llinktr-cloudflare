@@ -437,6 +437,21 @@
     return { wrap: wrap, input: inp };
   }
 
+  async function uploadOptimizedMedia(rawFile) {
+    const prep = window.LL.prepareImageUpload
+      ? await window.LL.prepareImageUpload(rawFile)
+      : { file: rawFile, originalSize: rawFile.size, finalSize: rawFile.size, wasOptimized: false };
+    const fd = new FormData();
+    fd.append("file", prep.file);
+    const res = await window.LL.apiJson("/api/media/upload", { method: "POST", body: fd }, csrf);
+    return {
+      url: res.url,
+      wasOptimized: prep.wasOptimized,
+      originalSize: prep.originalSize,
+      finalSize: prep.finalSize,
+    };
+  }
+
   function makeImagePickerField(labelText, initialValue, recommendedText, placeholder, showBannerRatio) {
     const wrap = window.LL.createEl("div", "field");
     wrap.style.marginBottom = "8px";
@@ -521,14 +536,15 @@
     fileInp.addEventListener("change", async function () {
       const f = fileInp.files && fileInp.files[0];
       if (!f) return;
-      const fd = new FormData();
-      fd.append("file", f);
       try {
-        const res = await window.LL.apiJson("/api/media/upload", { method: "POST", body: fd }, csrf);
-        inp.value = res.url;
+        const up = await uploadOptimizedMedia(f);
+        inp.value = up.url;
         updatePreview();
         markDirty();
-        window.LL.showToast("Görsel yüklendi! Kaydet’e basarak uygulayın.", "success");
+        const msg = up.wasOptimized && window.LL.formatBytes
+          ? "Görsel optimize edildi (" + window.LL.formatBytes(up.originalSize) + " → " + window.LL.formatBytes(up.finalSize) + ") ve yüklendi!"
+          : "Görsel yüklendi! Kaydet’e basarak uygulayın.";
+        window.LL.showToast(msg, "success");
       } catch (err) {
         window.LL.showToast(err.message, "error");
       } finally {
@@ -1583,13 +1599,14 @@
           fUp.addEventListener("change", async function () {
             const f = fUp.files && fUp.files[0];
             if (!f) return;
-            const fd = new FormData();
-            fd.append("file", f);
             try {
-              const res = await window.LL.apiJson("/api/media/upload", { method: "POST", body: fd }, csrf);
-              uInp.value = res.url;
+              const up = await uploadOptimizedMedia(f);
+              uInp.value = up.url;
               syncThumb();
               onDirty();
+              if (up.wasOptimized && window.LL.formatBytes) {
+                window.LL.showToast("Görsel optimize edildi (" + window.LL.formatBytes(up.originalSize) + " → " + window.LL.formatBytes(up.finalSize) + ").", "success");
+              }
             } catch (err) {
               window.LL.showToast(err.message, "error");
             } finally {
@@ -1762,15 +1779,16 @@
         fileIn.addEventListener("change", async function () {
           const file = fileIn.files && fileIn.files[0];
           if (!file) return;
-          const fd = new FormData();
-          fd.append("file", file);
           try {
-            const res = await window.LL.apiJson("/api/media/upload", { method: "POST", body: fd }, csrf);
+            const up = await uploadOptimizedMedia(file);
             hideIcon = false;
-            customIconVal = res.url;
-            inp.value = res.url;
+            customIconVal = up.url;
+            inp.value = up.url;
             syncIconUI();
             onDirty();
+            if (up.wasOptimized && window.LL.formatBytes) {
+              window.LL.showToast("İkon optimize edildi (" + window.LL.formatBytes(up.originalSize) + " → " + window.LL.formatBytes(up.finalSize) + ").", "success");
+            }
           } catch (err) {
             window.LL.showToast(err.message, "error");
           } finally {
@@ -2990,14 +3008,15 @@
   async function uploadToInput(fileInput, targetInputId) {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
-    const fd = new FormData();
-    fd.append("file", file);
     try {
-      const res = await window.LL.apiJson("/api/media/upload", { method: "POST", body: fd }, csrf);
-      document.getElementById(targetInputId).value = res.url;
+      const up = await uploadOptimizedMedia(file);
+      document.getElementById(targetInputId).value = up.url;
       refreshThumbForId(targetInputId);
       markDirty();
-      window.LL.showToast("Görsel yüklendi! Kaydet/Uygula butonuna basın.", "success");
+      const msg = up.wasOptimized && window.LL.formatBytes
+        ? "Görsel optimize edildi (" + window.LL.formatBytes(up.originalSize) + " → " + window.LL.formatBytes(up.finalSize) + ")! Kaydet/Uygula butonuna basın."
+        : "Görsel yüklendi! Kaydet/Uygula butonuna basın.";
+      window.LL.showToast(msg, "success");
     } catch (err) {
       window.LL.showToast(err.message, "error");
     } finally {

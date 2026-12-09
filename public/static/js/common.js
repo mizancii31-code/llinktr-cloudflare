@@ -100,12 +100,93 @@
     return svg;
   }
 
+  function formatBytes(bytes) {
+    const n = Number(bytes || 0);
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+    return Math.max(1, Math.round(n / 1024)) + " KB";
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise(function (resolve, reject) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("Görsel dosyası okunamadı."));
+      };
+      img.src = url;
+    });
+  }
+
+  function canvasToBlobAsync(canvas, mime, quality) {
+    return new Promise(function (resolve) {
+      canvas.toBlob(function (b) { resolve(b); }, mime, quality);
+    });
+  }
+
+  async function prepareImageUpload(file, opts) {
+    if (!file) throw new Error("Görsel seçilmedi.");
+    const maxInputBytes = (opts && opts.maxInputBytes) || (20 * 1024 * 1024);
+    const targetBytes = (opts && opts.targetBytes) || (580 * 1024);
+    if (file.size > maxInputBytes) {
+      throw new Error("Seçilen dosya çok büyük (en fazla " + formatBytes(maxInputBytes) + " desteklenir).");
+    }
+    if (file.size <= targetBytes) {
+      return { file: file, originalSize: file.size, finalSize: file.size, wasOptimized: false };
+    }
+    const img = await loadImageFromFile(file);
+    const dims = [1600, 1280, 1024, 840];
+    const quals = [0.88, 0.82, 0.76, 0.70, 0.62];
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    let bestBlob = null;
+
+    for (let di = 0; di < dims.length; di++) {
+      const maxDim = dims[di];
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+      const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+      canvas.width = w;
+      canvas.height = h;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      for (let qi = 0; qi < quals.length; qi++) {
+        let blob = await canvasToBlobAsync(canvas, "image/webp", quals[qi]);
+        if (!blob || blob.type !== "image/webp") {
+          blob = await canvasToBlobAsync(canvas, "image/jpeg", quals[qi]);
+        }
+        if (blob) {
+          if (!bestBlob || blob.size < bestBlob.size) bestBlob = blob;
+          if (blob.size <= targetBytes) {
+            const ext = blob.type === "image/webp" ? "webp" : "jpg";
+            const optFile = new File([blob], "optimized." + ext, { type: blob.type });
+            return { file: optFile, originalSize: file.size, finalSize: optFile.size, wasOptimized: true };
+          }
+        }
+      }
+    }
+
+    if (bestBlob && bestBlob.size <= 640 * 1024) {
+      const ext = bestBlob.type === "image/webp" ? "webp" : "jpg";
+      const optFile = new File([bestBlob], "optimized." + ext, { type: bestBlob.type });
+      return { file: optFile, originalSize: file.size, finalSize: optFile.size, wasOptimized: true };
+    }
+    throw new Error("Görsel kalite sınırında 650 KB altına sıkıştırılamadı; lütfen farklı bir görsel deneyin.");
+  }
+
   window.LL = {
     showToast: showToast,
     createEl: createEl,
     apiJson: apiJson,
     readBootstrap: readBootstrap,
     svgIcon: svgIcon,
+    formatBytes: formatBytes,
+    prepareImageUpload: prepareImageUpload,
   };
 
   // Responsive mobile navigation drawer toggle

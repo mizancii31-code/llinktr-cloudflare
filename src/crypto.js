@@ -244,8 +244,8 @@ export function validateAssetOrImageUrl(raw, { allowEmpty = true } = {}) {
     throw new Error("Görsel adresi boş olamaz.");
   }
   if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/.test(val)) {
-    if (val.length > 380000) {
-      throw new Error("Yüklenen görsel boyutu çok büyük (maks. 250 KB sıkıştırılmış).");
+    if (val.length > 920000) {
+      throw new Error("Yüklenen görsel boyutu çok büyük (maks. 650 KB sıkıştırılmış).");
     }
     return val;
   }
