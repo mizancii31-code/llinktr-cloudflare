@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS blocks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
     block_type TEXT NOT NULL CHECK (
-        block_type IN ('social', 'button', 'commerce', 'header', 'divider', 'text', 'video', 'map', 'contact', 'image_card', 'gallery', 'social_row')
+        block_type IN ('social', 'button', 'commerce', 'header', 'divider', 'text', 'video', 'map', 'contact', 'image_card', 'gallery', 'social_row', 'logo')
     ),
     title TEXT NOT NULL,
     subtitle TEXT NOT NULL DEFAULT '',

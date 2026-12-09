@@ -587,6 +587,14 @@
       box.appendChild(img);
       return box;
     }
+    if (b.block_type === "logo" && cfg.image_url) {
+      const box = window.LL.createEl("span", "block-row-thumb is-photo");
+      const img = document.createElement("img");
+      img.src = cfg.image_url;
+      img.alt = b.title || "Logo";
+      box.appendChild(img);
+      return box;
+    }
     if (b.block_type === "gallery" && Array.isArray(cfg.images) && cfg.images[0] && cfg.images[0].url) {
       const box = window.LL.createEl("span", "block-row-thumb is-photo");
       const img = document.createElement("img");
@@ -631,7 +639,8 @@
       button: "Özel Link Butonu",
       header: "Öne Çıkanlar Başlığı",
       divider: "İsteğe bağlı ayırıcı yazısı (boş bırakılabilir)",
-      text: "Örn. Söylemez AVM veya İletişim Bilgileri (boş bırakılabilir)",
+      text: "Örn. Duyuru veya Bilgi Başlığı (boş bırakılabilir)",
+      logo: "Örn. Marka Adı (isteğe bağlı)",
       image_card: "Örn. Yeni Ürün Vitrini",
       social_row: "İsteğe bağlı başlık (boş bırakılabilir)",
       video: "Örn. Tanıtım Videomuz",
@@ -645,7 +654,7 @@
     const sec1 = window.LL.createEl("div", "block-edit-section");
     sec1.appendChild(makeSectionHeading("edit", "1. İçerik & Bağlantı"));
     const fTitle = makeInlineField(
-      ["divider", "social_row", "text"].includes(b.block_type) ? "Başlık (İsteğe bağlı)" : "Görünen Başlık",
+      ["divider", "social_row", "text", "logo"].includes(b.block_type) ? "Başlık (İsteğe bağlı)" : "Görünen Başlık",
       "text",
       b.title || "",
       titlePlaceholders[b.block_type] || "Örn. Başlık"
@@ -661,7 +670,7 @@
       subTa.className = "textarea";
       subTa.rows = 5;
       subTa.maxLength = 1200;
-      subTa.placeholder = "Tel : +90 544 578 01 50\n\nAdres : Aktepe, Barbaros Cd. no:127\n\nInstagram : markaniz";
+      subTa.placeholder = "Örn. Çalışma saatleri, adres veya kısa duyuru metninizi alt alta yazabilirsiniz.";
       subTa.value = b.subtitle || "";
       subTa.addEventListener("input", onDirty);
       subWrap.appendChild(subTa);
@@ -725,6 +734,73 @@
     let iconEditorState = null;
     let galleryEditorState = null;
     let socialRowState = null;
+    let logoEditorState = null;
+    let igEditorState = null;
+
+    if (b.block_type === "logo") {
+      fSub = makeInlineField("Kısa Alt Açıklama (İsteğe bağlı)", "text", b.subtitle || "", "Örn. Yetkili Bayi / Stüdyo");
+      sec1.appendChild(fSub.wrap);
+      fUrl = makeInlineField("Tıklanınca Açılacak Link (İsteğe bağlı)", "text", b.url || "", "Örn. https://siteniz.com");
+      sec1.appendChild(fUrl.wrap);
+
+      const fLogoImg = makeImagePickerField(
+        "Yuvarlak Logo Görseli",
+        cfg.image_url || "",
+        "Önerilen boyut: 400×400 px (1:1 Kare PNG/JPG) · Galeri veya Yükle seçebilirsiniz",
+        "/static/assets/images/avatar-selin.jpg",
+        false
+      );
+      sec1.appendChild(fLogoImg.wrap);
+
+      const lgGrid = window.LL.createEl("div", "inline-grid-2");
+      const lsWrap = window.LL.createEl("div", "field");
+      lsWrap.appendChild(document.createElement("label")).textContent = "Logo Boyutu";
+      const lsSel = document.createElement("select");
+      lsSel.className = "select";
+      [["sm", "Küçük (68px)"], ["md", "Orta (92px)"], ["lg", "Büyük (120px)"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.logo_size || "md") === pair[0]) o.selected = true;
+        lsSel.appendChild(o);
+      });
+      lsSel.addEventListener("change", onDirty);
+      lsWrap.appendChild(lsSel);
+
+      const lshWrap = window.LL.createEl("div", "field");
+      lshWrap.appendChild(document.createElement("label")).textContent = "Şekil";
+      const lshSel = document.createElement("select");
+      lshSel.className = "select";
+      [["circle", "Tam Yuvarlak"], ["rounded", "Yumuşak Kare"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.logo_shape || "circle") === pair[0]) o.selected = true;
+        lshSel.appendChild(o);
+      });
+      lshSel.addEventListener("change", onDirty);
+      lshWrap.appendChild(lshSel);
+      lgGrid.appendChild(lsWrap);
+      lgGrid.appendChild(lshWrap);
+      sec1.appendChild(lgGrid);
+
+      const fitWrap = window.LL.createEl("div", "field");
+      fitWrap.appendChild(document.createElement("label")).textContent = "Görsel Yerleşimi";
+      const fitSel = document.createElement("select");
+      fitSel.className = "select";
+      [["cover", "Çerçeveyi Doldur (Cover)"], ["contain", "Logoyu Tam Sığdır (Contain)"]].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.logo_fit || "cover") === pair[0]) o.selected = true;
+        fitSel.appendChild(o);
+      });
+      fitSel.addEventListener("change", onDirty);
+      fitWrap.appendChild(fitSel);
+      sec1.appendChild(fitWrap);
+
+      logoEditorState = { imgField: fLogoImg, sizeSel: lsSel, shapeSel: lshSel, fitSel: fitSel };
+    }
 
     if (["social", "button", "commerce", "image_card", "video"].includes(b.block_type)) {
       let urlPh = "Örn. https://...";
@@ -744,6 +820,63 @@
         urlPh
       );
       sec1.appendChild(fUrl.wrap);
+    }
+
+    if (b.block_type === "social" && cfg.platform === "instagram") {
+      const igBox = window.LL.createEl("div", "field");
+      igBox.style.cssText = "margin-top:8px; padding:12px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.02);";
+      igBox.appendChild(document.createElement("label")).textContent = "Instagram Kart Görünümü (İsteğe bağlı)";
+      const igModeSel = document.createElement("select");
+      igModeSel.className = "select";
+      [
+        ["none", "Standart Bağlantı Kartı"],
+        ["embed", "Resmi Gönderi / Reel Önizleme + Altında Link (API Anahtarsız)"],
+        ["image", "1 Görsel Yükle + Altında Instagram Linki"],
+      ].forEach(function (pair) {
+        const o = document.createElement("option");
+        o.value = pair[0];
+        o.textContent = pair[1];
+        if ((cfg.ig_preview_mode || "none") === pair[0]) o.selected = true;
+        igModeSel.appendChild(o);
+      });
+      igBox.appendChild(igModeSel);
+
+      const igPostWrap = window.LL.createEl("div", "field");
+      igPostWrap.style.marginTop = "10px";
+      const fIgPost = makeInlineField(
+        "Instagram Gönderi veya Reel Linki",
+        "text",
+        cfg.ig_post_url || "",
+        "Örn. https://www.instagram.com/p/KOD/ veya /reel/KOD/"
+      );
+      igPostWrap.appendChild(fIgPost.wrap);
+
+      const igImgWrap = window.LL.createEl("div", "field");
+      igImgWrap.style.marginTop = "10px";
+      const fIgImg = makeImagePickerField(
+        "Instagram Vitrinde Gösterilecek 1 Görsel",
+        cfg.ig_image_url || "",
+        "Önerilen: 1080×1080 px (1:1 Kare) veya 4:3 · Altında Instagram profil linkiniz çıkar",
+        "/static/assets/images/showcase-creator.jpg",
+        true
+      );
+      igImgWrap.appendChild(fIgImg.wrap);
+
+      function syncIgModeUI() {
+        const m = igModeSel.value;
+        igPostWrap.classList.toggle("hidden", m !== "embed");
+        igImgWrap.classList.toggle("hidden", m !== "image");
+      }
+      igModeSel.addEventListener("change", function () {
+        syncIgModeUI();
+        onDirty();
+      });
+      syncIgModeUI();
+
+      igBox.appendChild(igPostWrap);
+      igBox.appendChild(igImgWrap);
+      sec1.appendChild(igBox);
+      igEditorState = { modeSel: igModeSel, postInput: fIgPost.input, imgField: fIgImg };
     }
 
     // Divider Rich Editor (Style, Thickness, Color)
@@ -1078,7 +1211,7 @@
         });
       }
 
-      const addSrBtn = window.LL.createEl("button", "btn btn-outline btn-sm", "+ İkon / Telefon Ekle");
+      const addSrBtn = window.LL.createEl("button", "btn btn-outline btn-sm", "+ İkon / Telefon / Konum Ekle");
       addSrBtn.type = "button";
       addSrBtn.style.marginTop = "8px";
       addSrBtn.addEventListener("click", function () {
@@ -1540,10 +1673,32 @@
           .map(function (it) { return { platform: it.platform, url: (it.url || "").trim() }; })
           .filter(function (it) { return Boolean(it.url); });
       }
+      if (logoEditorState) {
+        nextCfg.image_url = logoEditorState.imgField.input.value.trim();
+        nextCfg.logo_size = logoEditorState.sizeSel.value;
+        nextCfg.logo_shape = logoEditorState.shapeSel.value;
+        nextCfg.logo_fit = logoEditorState.fitSel.value;
+      }
+      if (igEditorState) {
+        const igM = igEditorState.modeSel.value;
+        nextCfg.ig_preview_mode = igM;
+        if (igM === "image") {
+          nextCfg.ig_image_url = igEditorState.imgField.input.value.trim();
+          delete nextCfg.ig_post_url;
+          delete nextCfg.ig_embed_url;
+        } else if (igM === "embed") {
+          nextCfg.ig_post_url = igEditorState.postInput.value.trim();
+          delete nextCfg.ig_image_url;
+        } else {
+          delete nextCfg.ig_post_url;
+          delete nextCfg.ig_embed_url;
+          delete nextCfg.ig_image_url;
+        }
+      }
       return {
         block_type: b.block_type,
         title: fTitle.input.value.trim(),
-        subtitle: fSub ? fSub.input.value.trim() : (b.subtitle || ""),
+        subtitle: fSub ? fSub.input.value.trim() : (["button", "social", "commerce", "image_card"].includes(b.block_type) ? "" : (b.subtitle || "")),
         url: fUrl ? fUrl.input.value.trim() : (b.url || ""),
         size: fSize ? fSize.value : (b.size || "full"),
         config: nextCfg,
@@ -1814,6 +1969,7 @@
         },
       },
     },
+    { cat: "core", title: "Yuvarlak Logo / Marka", desc: "Sayfanın istediğiniz yerine dairesel veya yumuşak kare logo ekleyin", color: "#F59E0B", iconName: "circle", payload: { block_type: "logo", title: "", subtitle: "", url: "", config: { image_url: "", logo_size: "md", logo_shape: "circle", logo_fit: "cover" } } },
   ];
 
   const MEDIA_ITEMS = [
@@ -1941,6 +2097,7 @@
         { iconName: "link", label: "Link", onClick: function () { openBlockComposer(CORE_ITEMS[0].payload, "Özel Link Butonu"); } },
         { iconText: "H", label: "Başlık", onClick: function () { openBlockComposer(CORE_ITEMS[1].payload, "Bölüm Başlığı"); } },
         { iconText: "¶", label: "Açıklama", onClick: function () { openBlockComposer(CORE_ITEMS[3].payload, "Açıklama & Başlık Kartı"); } },
+        { iconName: "circle", label: "Yuvarlak Logo", onClick: function () { openBlockComposer(CORE_ITEMS[6].payload, "Yuvarlak Logo / Marka"); } },
         { iconName: "image", label: "Görsel Ekle", onClick: function () { openBlockComposer(CORE_ITEMS[4].payload, "Görsel Ekle"); } },
         { iconName: "gallery", label: "Görsel Galeri", onClick: function () { openBlockComposer(MEDIA_ITEMS[1].payload, "Görsel Galerisi"); } },
         { iconName: "circle", label: "Yuvarlak İkonlar", onClick: function () { openBlockComposer(CORE_ITEMS[5].payload, "Sayfa İçi Yuvarlak İkonlar"); } },
@@ -2908,25 +3065,71 @@
         });
         rowWrap.appendChild(bar);
         wrap.appendChild(rowWrap);
+      } else if (b.block_type === "logo") {
+        const lSize = ["sm", "md", "lg"].includes(cfg.logo_size) ? cfg.logo_size : "md";
+        const lShape = cfg.logo_shape === "rounded" ? "rounded" : "circle";
+        const lFit = cfg.logo_fit === "contain" ? "contain" : "cover";
+        const lWrap = window.LL.createEl("div", "bio-logo-block");
+        const av = window.LL.createEl("span", "bio-logo-avatar bio-logo-" + lSize + " bio-logo-shape-" + lShape + " bio-logo-fit-" + lFit);
+        const img = document.createElement("img");
+        img.src = cfg.image_url || "/static/assets/brand/favicon.png";
+        img.alt = b.title || "Logo";
+        av.appendChild(img);
+        lWrap.appendChild(av);
+        if (b.title) lWrap.appendChild(window.LL.createEl("span", "bio-logo-title", b.title));
+        if (b.subtitle) lWrap.appendChild(window.LL.createEl("span", "bio-logo-sub", b.subtitle));
+        wrap.appendChild(lWrap);
       } else if (b.block_type === "social" || b.block_type === "commerce") {
         const metaObj = b.block_type === "social" ? (platforms[cfg.platform] || platforms.web) : (commerce[cfg.store] || commerce.trendyol);
-        const card = window.LL.createEl("div", "bio-card");
-        const inner = window.LL.createEl("div", "bio-card-row-flat");
-        if (!cfg.hide_icon) {
-          const box = window.LL.createEl("span", "bio-icon-box");
-          const img = document.createElement("img");
-          img.className = "bio-logo-img";
-          img.src = cfg.custom_icon || (metaObj && metaObj.logo) || "/static/assets/logos/web.png";
-          img.alt = (metaObj && metaObj.label) || b.title;
-          box.appendChild(img);
-          inner.appendChild(box);
+        if (b.block_type === "social" && cfg.platform === "instagram" && (cfg.ig_preview_mode === "embed" || (cfg.ig_preview_mode === "image" && cfg.ig_image_url))) {
+          const card = window.LL.createEl("div", "bio-card bio-ig-showcase-card");
+          if (cfg.ig_preview_mode === "image" && cfg.ig_image_url) {
+            const pImg = document.createElement("img");
+            pImg.className = "bio-ig-photo";
+            pImg.src = cfg.ig_image_url;
+            pImg.alt = b.title || "Instagram";
+            card.appendChild(pImg);
+          } else {
+            const emb = window.LL.createEl("div", "bio-ig-embed-wrap");
+            emb.style.cssText = "padding:18px; text-align:center; background:#f8fafc; color:#0f172a; font-size:0.8rem; font-weight:600;";
+            emb.textContent = "Instagram Gönderi / Reel Önizleme";
+            card.appendChild(emb);
+          }
+          const bar = window.LL.createEl("div", "bio-ig-link-bar");
+          if (!cfg.hide_icon) {
+            const box = window.LL.createEl("span", "bio-icon-box");
+            const img = document.createElement("img");
+            img.className = "bio-logo-img";
+            img.src = cfg.custom_icon || (metaObj && metaObj.logo) || "/static/assets/logos/instagram.png";
+            img.alt = "Instagram";
+            box.appendChild(img);
+            bar.appendChild(box);
+          }
+          const body = window.LL.createEl("div", "bio-card-body");
+          body.appendChild(window.LL.createEl("div", "bio-card-title", b.title || "Instagram"));
+          bar.appendChild(body);
+          bar.appendChild(window.LL.createEl("span", "bio-badge-pill", "↗"));
+          card.appendChild(bar);
+          wrap.appendChild(card);
+        } else {
+          const card = window.LL.createEl("div", "bio-card");
+          const inner = window.LL.createEl("div", "bio-card-row-flat");
+          if (!cfg.hide_icon) {
+            const box = window.LL.createEl("span", "bio-icon-box");
+            const img = document.createElement("img");
+            img.className = "bio-logo-img";
+            img.src = cfg.custom_icon || (metaObj && metaObj.logo) || "/static/assets/logos/web.png";
+            img.alt = (metaObj && metaObj.label) || b.title;
+            box.appendChild(img);
+            inner.appendChild(box);
+          }
+          const body = window.LL.createEl("div", "bio-card-body");
+          body.appendChild(window.LL.createEl("div", "bio-card-title", b.title));
+          if (b.subtitle) body.appendChild(window.LL.createEl("div", "bio-card-sub", b.subtitle));
+          inner.appendChild(body);
+          wrapCardWithBanner(card, inner, cfg.banner_url, b.title);
+          wrap.appendChild(card);
         }
-        const body = window.LL.createEl("div", "bio-card-body");
-        body.appendChild(window.LL.createEl("div", "bio-card-title", b.title));
-        if (b.subtitle) body.appendChild(window.LL.createEl("div", "bio-card-sub", b.subtitle));
-        inner.appendChild(body);
-        wrapCardWithBanner(card, inner, cfg.banner_url, b.title);
-        wrap.appendChild(card);
       } else if (b.block_type === "button") {
         const card = window.LL.createEl("div", "bio-card" + (cfg.highlight ? " bio-card-highlight" : ""));
         const inner = window.LL.createEl("div", "bio-card-row-flat");
@@ -2941,7 +3144,8 @@
         }
         const body = window.LL.createEl("div", "bio-card-body");
         body.appendChild(window.LL.createEl("div", "bio-card-title", b.title));
-        if (b.subtitle) body.appendChild(window.LL.createEl("div", "bio-card-sub", b.subtitle));
+        const cleanBtnSub = b.subtitle && b.subtitle !== "Beni yakından tanıyın" ? b.subtitle : "";
+        if (cleanBtnSub) body.appendChild(window.LL.createEl("div", "bio-card-sub", cleanBtnSub));
         inner.appendChild(body);
         if (cfg.badge) inner.appendChild(window.LL.createEl("span", "bio-badge-pill", cfg.badge));
         wrapCardWithBanner(card, inner, cfg.banner_url, b.title);
@@ -3137,9 +3341,6 @@
         const box = document.createElement("div");
         if (cfg.banner_url) box.style.padding = "13px 16px";
         const cHead = window.LL.createEl("div", "bio-contact-head");
-        const cIconBox = window.LL.createEl("div", "bio-contact-icon");
-        cIconBox.appendChild(window.LL.svgIcon("phone"));
-        cHead.appendChild(cIconBox);
         const cBody = window.LL.createEl("div", "bio-card-body");
         cBody.appendChild(window.LL.createEl("div", "bio-card-title", b.title));
         if (b.subtitle) cBody.appendChild(window.LL.createEl("div", "bio-card-sub", b.subtitle));

@@ -145,6 +145,7 @@ export const BLOCK_TYPE_LABELS = {
   "map": "Harita Konum Embed",
   "contact": "İletişim Kartı",
   "text": "Açıklama Kartı",
+  "logo": "Yuvarlak Logo / Marka",
   "header": "Bölüm Başlığı",
   "divider": "Görsel Ayırıcı Çizgi"
 };
@@ -171,6 +172,12 @@ export const SOCIAL_PLATFORMS = {
     "color": "#16A34A",
     "logo": "/static/assets/logos/phone.png",
     "placeholder": "tel:+905325550000"
+  },
+  "location": {
+    "label": "Konum / Harita",
+    "color": "#EF4444",
+    "logo": "/static/assets/logos/location.svg",
+    "placeholder": "https://maps.google.com/?q=..."
   },
   "youtube": {
     "label": "YouTube",
@@ -604,17 +611,17 @@ export const BUILTIN_THEMES = [
     "id": "cream_minimal",
     "name": "Krem Minimal",
     "category": "solid",
-    "description": "Açık, sıcak kağıt dokusu ve yüksek okunabilirlik.",
+    "description": "Açık, sıcak kağıt dokusu ve yumuşak kahve tonlu kartlar.",
     "bg_css": "linear-gradient(180deg, #F6F0E6 0%, #EBE1D2 100%)",
     "bg_size": "auto",
-    "card_bg": "rgba(255, 255, 255, 0.88)",
-    "card_border": "rgba(31, 41, 55, 0.14)",
-    "text_color": "#1F2937",
-    "muted_color": "#57534E",
-    "accent_color": "#111827",
-    "button_bg": "#111827",
-    "button_text": "#FFFFFF",
-    "button_border": "rgba(17, 24, 39, 0.25)",
+    "card_bg": "rgba(255, 252, 247, 0.92)",
+    "card_border": "rgba(124, 94, 72, 0.18)",
+    "text_color": "#3E2F26",
+    "muted_color": "#726155",
+    "accent_color": "#7C5E48",
+    "button_bg": "#7C5E48",
+    "button_text": "#FFFDF9",
+    "button_border": "rgba(124, 94, 72, 0.28)",
     "button_style": "solid",
     "is_dark": false,
     "scope": "builtin"

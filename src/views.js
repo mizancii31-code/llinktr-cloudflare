@@ -59,7 +59,7 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
   <link rel="stylesheet" href="/static/css/design-system.css?v=10">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=11">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=12">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
@@ -326,6 +326,18 @@ function renderHeroPreviewBlock(b, slug, socialPlatforms, commercePresets) {
         <div class="bio-card-sub">${(cfg.items || []).length} platform bağlantısı</div>
       </div>
     </div>`;
+  }
+  if (b.block_type === "logo") {
+    const lSize = ["sm", "md", "lg"].includes(cfg.logo_size) ? cfg.logo_size : "md";
+    const lShape = cfg.logo_shape === "rounded" ? "rounded" : "circle";
+    const lFit = cfg.logo_fit === "contain" ? "contain" : "cover";
+    const tag = b.url ? "a" : "div";
+    const attr = b.url ? `href="${href}"` : "";
+    return `<div class="bio-block"><${tag} class="bio-logo-block" ${attr}>
+      <span class="bio-logo-avatar bio-logo-${esc(lSize)} bio-logo-shape-${esc(lShape)} bio-logo-fit-${esc(lFit)}"><img src="${esc(cfg.image_url || "/static/assets/brand/favicon.png")}" alt="${esc(b.title || "Logo")}" loading="lazy"></span>
+      ${b.title ? `<span class="bio-logo-title">${esc(b.title)}</span>` : ""}
+      ${b.subtitle ? `<span class="bio-logo-sub">${esc(b.subtitle)}</span>` : ""}
+    </${tag}></div>`;
   }
   const txtAlign = ["left", "center", "right"].includes(cfg.align) ? cfg.align : "center";
   const txtSize = ["sm", "md", "lg"].includes(cfg.text_size) ? cfg.text_size : "md";
@@ -1207,7 +1219,7 @@ export function renderBuilderPage({
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
 <script src="/static/js/map-renderer.js?v=7" defer></script>
-<script src="/static/js/builder.js?v=11" defer></script>`,
+<script src="/static/js/builder.js?v=12" defer></script>`,
   });
 }
 
@@ -1271,11 +1283,48 @@ function renderPublicBlock(b, socialPlatforms, commercePresets) {
       </div>
     </div>`;
   }
+  if (b.block_type === "logo") {
+    const lSize = ["sm", "md", "lg"].includes(cfg.logo_size) ? cfg.logo_size : "md";
+    const lShape = cfg.logo_shape === "rounded" ? "rounded" : "circle";
+    const lFit = cfg.logo_fit === "contain" ? "contain" : "cover";
+    const imgSrc = cfg.image_url || "/static/assets/brand/favicon.png";
+    const inner = `<span class="bio-logo-avatar bio-logo-${esc(lSize)} bio-logo-shape-${esc(lShape)} bio-logo-fit-${esc(lFit)}"><img src="${esc(imgSrc)}" alt="${esc(b.title || "Marka Logosu")}" loading="lazy"></span>
+      ${b.title ? `<span class="bio-logo-title">${esc(b.title)}</span>` : ""}
+      ${b.subtitle ? `<span class="bio-logo-sub">${esc(b.subtitle)}</span>` : ""}`;
+    if (b.url) {
+      return `<div class="bio-block"><a class="bio-logo-block" data-track-block="${b.id}" href="/r/${b.id}" target="_blank" rel="noopener noreferrer">${inner}</a></div>`;
+    }
+    return `<div class="bio-block"><div class="bio-logo-block">${inner}</div></div>`;
+  }
   if (b.block_type === "social") {
     const plat = socialPlatforms[cfg.platform || "web"] || socialPlatforms.web;
     const banner = cfg.banner_url;
     const cIcon = cfg.custom_icon;
     const hIcon = cfg.hide_icon;
+    if (cfg.platform === "instagram" && cfg.ig_preview_mode === "embed" && cfg.ig_embed_url) {
+      return `<div class="bio-block">
+        <div class="bio-card bio-ig-showcase-card">
+          <div class="bio-ig-embed-wrap"><iframe class="bio-ig-embed-frame" src="${esc(cfg.ig_embed_url)}" title="${esc(b.title || "Instagram Gönderisi")}" loading="lazy" allowtransparency="true"></iframe></div>
+          <a class="bio-ig-link-bar" data-track-block="${b.id}" href="/r/${b.id}" target="_blank" rel="noopener noreferrer">
+            ${!hIcon ? `<span class="bio-icon-box"><img class="bio-logo-img" src="${esc(cIcon || plat.logo)}" alt="${esc(plat.label)}"></span>` : ""}
+            <div class="bio-card-body"><div class="bio-card-title">${esc(b.title || "Instagram")}</div>${b.subtitle ? `<div class="bio-card-sub">${esc(b.subtitle)}</div>` : ""}</div>
+            <span class="bio-badge-pill" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>`;
+    }
+    if (cfg.platform === "instagram" && cfg.ig_preview_mode === "image" && cfg.ig_image_url) {
+      return `<div class="bio-block">
+        <div class="bio-card bio-ig-showcase-card">
+          <img class="bio-ig-photo" src="${esc(cfg.ig_image_url)}" alt="${esc(b.title || "Instagram")}" loading="lazy">
+          <a class="bio-ig-link-bar" data-track-block="${b.id}" href="/r/${b.id}" target="_blank" rel="noopener noreferrer">
+            ${!hIcon ? `<span class="bio-icon-box"><img class="bio-logo-img" src="${esc(cIcon || plat.logo)}" alt="${esc(plat.label)}"></span>` : ""}
+            <div class="bio-card-body"><div class="bio-card-title">${esc(b.title || "Instagram")}</div>${b.subtitle ? `<div class="bio-card-sub">${esc(b.subtitle)}</div>` : ""}</div>
+            <span class="bio-badge-pill" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>`;
+    }
     return `<div class="bio-block size-${esc(b.size)}"><a class="bio-card ${banner ? "bio-card-has-banner" : ""}" href="/r/${b.id}" target="_blank" rel="noopener noreferrer">
       ${banner ? `<img class="bio-card-banner" src="${esc(banner)}" alt="${esc(b.title)}" loading="lazy">` : ""}
       <div class="${banner ? "bio-card-banner-inner" : "bio-card-row-flat"}">
@@ -1303,11 +1352,12 @@ function renderPublicBlock(b, socialPlatforms, commercePresets) {
     const banner = cfg.banner_url;
     const cIcon = cfg.custom_icon;
     const hIcon = cfg.hide_icon;
+    const cleanSub = b.subtitle && b.subtitle !== "Beni yakından tanıyın" ? b.subtitle : "";
     return `<div class="bio-block size-${esc(b.size)}"><a class="bio-card ${cfg.highlight ? "bio-card-highlight" : ""} ${banner ? "bio-card-has-banner" : ""}" href="/r/${b.id}" target="_blank" rel="noopener noreferrer">
       ${banner ? `<img class="bio-card-banner" src="${esc(banner)}" alt="${esc(b.title)}" loading="lazy">` : ""}
       <div class="${banner ? "bio-card-banner-inner" : "bio-card-row-flat"}">
         ${cIcon && !hIcon ? `<span class="bio-icon-box"><img class="bio-logo-img" src="${esc(cIcon)}" alt="${esc(b.title)}"></span>` : ""}
-        <div class="bio-card-body"><div class="bio-card-title">${esc(b.title)}</div>${b.subtitle ? `<div class="bio-card-sub">${esc(b.subtitle)}</div>` : ""}</div>
+        <div class="bio-card-body"><div class="bio-card-title">${esc(b.title)}</div>${cleanSub ? `<div class="bio-card-sub">${esc(cleanSub)}</div>` : ""}</div>
         <span class="bio-badge-pill">${esc(cfg.badge || "↗")}</span>
       </div>
     </a></div>`;
@@ -1381,7 +1431,6 @@ function renderPublicBlock(b, socialPlatforms, commercePresets) {
   if (b.block_type === "contact") {
     return `<div class="bio-block"><div class="bio-card bio-contact-card">
       <div class="bio-contact-head">
-        <div class="bio-contact-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
         <div class="bio-card-body">
           <div class="bio-card-title">${esc(b.title)}</div>
           ${b.subtitle ? `<div class="bio-card-sub">${esc(b.subtitle)}</div>` : ""}
@@ -1427,6 +1476,20 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     ${theme.social_position === "bottom" ? renderPublicSocialBar(page, socialPlatforms, "bio-social-bar-bottom") : ""}
     <footer class="bio-footer"><a href="/"><img src="/static/assets/brand/favicon.png" alt="llinktr" style="width:16px; height:16px; border-radius:4px;"><span>${theme.footer_style === "minimal" ? "llinktr.com" : "llinktr.com ile oluşturuldu"}</span></a></footer>
   </main>
+  <div class="pub-report-wrap">
+    <div class="pub-report-tooltip" role="tooltip">Bu linki ihbar et</div>
+    <button type="button" id="pub-report-open" class="pub-float-fab pub-report-fab" aria-label="Bu linki ihbar et" title="Bu linki ihbar et">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    </button>
+  </div>
+  <div id="pub-scroll-controls" class="pub-scroll-controls" aria-label="Sayfa kaydırma kontrolleri">
+    <button type="button" id="pub-scroll-up" class="pub-float-fab" aria-label="Yukarı kaydır" title="Yukarı kaydır">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+    </button>
+    <button type="button" id="pub-scroll-down" class="pub-float-fab" aria-label="Aşağı kaydır" title="Aşağı kaydır">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+    </button>
+  </div>
 </div>
 <div id="pub-qr-modal" class="modal-backdrop hidden">
   <div class="modal-card share-modal-card" role="dialog" aria-modal="true" aria-labelledby="pub-qr-title">
@@ -1444,20 +1507,6 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     </div>
     <div class="share-claim-banner"><span><strong>llinktr.com/kullaniciadin</strong> ile kendi sayfanı kur</span><a class="btn btn-primary btn-sm" href="/kayit">Ücretsiz başla</a></div>
   </div>
-</div>
-<div class="pub-report-wrap">
-  <div class="pub-report-tooltip" role="tooltip">Bu linki ihbar et</div>
-  <button type="button" id="pub-report-open" class="pub-float-fab pub-report-fab" aria-label="Bu linki ihbar et" title="Bu linki ihbar et">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-  </button>
-</div>
-<div id="pub-scroll-controls" class="pub-scroll-controls" aria-label="Sayfa kaydırma kontrolleri">
-  <button type="button" id="pub-scroll-up" class="pub-float-fab" aria-label="Yukarı kaydır" title="Yukarı kaydır">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
-  </button>
-  <button type="button" id="pub-scroll-down" class="pub-float-fab" aria-label="Aşağı kaydır" title="Aşağı kaydır">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
-  </button>
 </div>
 <div id="pub-report-modal" class="modal-backdrop hidden">
   <div class="modal-card pub-report-card" role="dialog" aria-modal="true" aria-labelledby="pub-report-title">

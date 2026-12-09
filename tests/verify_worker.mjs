@@ -79,6 +79,7 @@ async function run() {
     ["/sitemap.xml", 200, "<urlset"],
     ["/@llinktr/qr.svg", 200, "<svg"],
     ["/static/assets/logos/phone.png", 200, ""],
+    ["/static/assets/logos/location.svg", 200, "<svg"],
     ["/static/assets/images/logo-mera-sofra.jpg", 200, ""],
     ["/static/assets/themes/bg-marble.jpg", 200, ""],
   ];
@@ -309,8 +310,8 @@ async function run() {
     csrf: userCsrf,
     body: {
       block_type: "text",
-      title: "Söylemez AVM",
-      subtitle: "Tel : +90 544 578 01 50\n\nAdres : Aktepe, Barbaros Cd. no:127\n\nInstagram : soylemezavm",
+      title: "Örnek İşletme",
+      subtitle: "Çalışma Saatleri: 09:00 - 18:00\n\nMerkez Ofis: İstanbul\n\nİletişim: ornekmarka",
       config: { align: "center", text_size: "md" },
     },
   });
@@ -331,6 +332,86 @@ async function run() {
   });
   assert(descOnlyRes.status === 201, `Description-only text block expected 201, got ${descOnlyRes.status}: ${descOnlyRes.status !== 201 ? await descOnlyRes.text() : ""}`);
 
+  // 9. New Features: Location social icon, Logo block, Instagram Embed/Image Showcase, No 'Beni yakından tanıyın', Contact without extra big phone icon
+  const locRowRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "social_row",
+      title: "",
+      config: {
+        style: "glass",
+        size: "md",
+        items: [
+          { platform: "instagram", url: "https://instagram.com/ornek" },
+          { platform: "location", url: "Kadıköy İstanbul" },
+        ],
+      },
+    },
+  });
+  assert(locRowRes.status === 201, `social_row with location expected 201, got ${locRowRes.status}`);
+
+  const logoBlockRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "logo",
+      title: "Örnek Marka Logosu",
+      subtitle: "Yetkili Satıcı",
+      url: "https://example.com",
+      config: { image_url: "/static/assets/images/avatar-selin.jpg", logo_size: "md", logo_shape: "circle", logo_fit: "cover" },
+    },
+  });
+  assert(logoBlockRes.status === 201, `logo block expected 201, got ${logoBlockRes.status}`);
+
+  const igEmbedRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "social",
+      title: "Instagram Vitrinim",
+      url: "https://www.instagram.com/ornekmarka",
+      config: {
+        platform: "instagram",
+        ig_preview_mode: "embed",
+        ig_post_url: "https://www.instagram.com/p/Cx12345AbCd/",
+      },
+    },
+  });
+  assert(igEmbedRes.status === 201, `Instagram embed social block expected 201, got ${igEmbedRes.status}`);
+
+  const igImgRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "social",
+      title: "Instagram Görselli Link",
+      url: "https://www.instagram.com/ornekmarka",
+      config: {
+        platform: "instagram",
+        ig_preview_mode: "image",
+        ig_image_url: "/static/assets/images/showcase-creator.jpg",
+      },
+    },
+  });
+  assert(igImgRes.status === 201, `Instagram image social block expected 201, got ${igImgRes.status}`);
+
+  const contactRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "contact",
+      title: "İletişim",
+      config: { phone: "+905550001122", address: "Merkez Mah. No:1" },
+    },
+  });
+  assert(contactRes.status === 201, `Contact block expected 201, got ${contactRes.status}`);
+
   const themeOvRes = await req(`/api/pages/${pageId}`, {
     method: "PATCH",
     jar: jarUser,
@@ -348,20 +429,26 @@ async function run() {
   const userPubRes = await req(`/@cfpage-${suffix}`);
   assert(userPubRes.status === 200, `Public /@cfpage-${suffix} status=${userPubRes.status}`);
   const userPubHtml = await userPubRes.text();
+  assert(!userPubHtml.includes("Beni yakından tanıyın"), "Legacy 'Beni yakından tanıyın' subtitle still present!");
+  assert(!userPubHtml.includes("bio-contact-icon"), "Redundant bio-contact-icon still rendered in contact block!");
   for (const needle of [
     "bio-text-card",
     "bio-text-align-center",
     "bio-text-body",
-    "Söylemez AVM",
+    "Örnek İşletme",
     "Sadece açıklama satırı (başlıksız)",
     "--bio-card: #3B2B23",
     "--bio-text: #F3EDE6",
     "--bio-muted: rgba(243, 237, 230, 0.84)",
     "Playfair Display",
+    "bio-logo-block",
+    "bio-ig-showcase-card",
+    "https://www.instagram.com/p/Cx12345AbCd/embed/captioned/",
+    "/static/assets/logos/location.svg",
   ]) {
-    assert(userPubHtml.includes(needle), `Public page missing upgraded text/override output: ${needle}`);
+    assert(userPubHtml.includes(needle), `Public page missing upgraded output: ${needle}`);
   }
-  console.log(`  [PASS] Multi-line description block + theme/card/text/font override verified`);
+  console.log(`  [PASS] Description card + Location icon + Logo block + Instagram embed/image + Contact & Theme verified`);
 
   console.log("ALL E2E CHECKS PASSED!");
 }

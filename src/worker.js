@@ -237,7 +237,7 @@ const CSP_HEADER = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://maps.google.com https://www.google.com https://www.openstreetmap.org",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://maps.google.com https://www.google.com https://www.openstreetmap.org https://www.instagram.com",
   "connect-src 'self'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -368,6 +368,12 @@ function normalizeSocialTarget(platform, rawTarget) {
     }
     return validateSafeUrl(raw, { allowEmpty: false });
   }
+  if (platform === "location") {
+    if (!raw.includes("://")) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`;
+    }
+    return validateSafeUrl(raw, { allowEmpty: false });
+  }
   if (platform === "whatsapp" && !raw.includes("://")) {
     const digits = raw.replace(/[^0-9]/g, "");
     raw = digits.length >= 7 ? `https://wa.me/${digits}` : `https://${raw}`;
@@ -377,12 +383,39 @@ function normalizeSocialTarget(platform, rawTarget) {
   return validateSafeUrl(raw, { allowEmpty: false });
 }
 
+function parseInstagramEmbedUrl(raw) {
+  const clean = String(raw || "").trim();
+  if (!clean) {
+    throw new ApiError(400, "Instagram gönderi veya Reel bağlantısı boş olamaz.");
+  }
+  let parsed;
+  try {
+    parsed = new URL(clean.includes("://") ? clean : `https://${clean}`);
+  } catch {
+    throw new ApiError(400, "Geçerli bir Instagram gönderi veya Reel bağlantısı girin.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (!["instagram.com", "www.instagram.com"].includes(host)) {
+    throw new ApiError(400, "Yalnızca instagram.com gönderi/reel bağlantıları desteklenir.");
+  }
+  const match = parsed.pathname.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]+)\/?/i);
+  if (!match) {
+    throw new ApiError(400, "Lütfen bir Instagram gönderi (/p/...) veya Reel (/reel/...) linki girin.");
+  }
+  const kind = match[1].toLowerCase();
+  const code = match[2];
+  return {
+    post_url: `https://www.instagram.com/${kind}/${code}/`,
+    embed_url: `https://www.instagram.com/${kind}/${code}/embed/captioned/`,
+  };
+}
+
 async function prepareBlockFields(blockType, title, subtitle, url, size, config = {}) {
   if (!BLOCK_TYPE_LABELS[blockType]) {
     throw new ApiError(400, "Desteklenmeyen blok türü.");
   }
   const cleanTitle = String(title ?? "").trim().slice(0, 100);
-  if (!cleanTitle && !["divider", "social_row", "text"].includes(blockType)) {
+  if (!cleanTitle && !["divider", "social_row", "text", "logo"].includes(blockType)) {
     throw new ApiError(400, "Blok başlığı boş olamaz.");
   }
   const cleanSubtitle =
@@ -407,6 +440,14 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
       const sizeRaw = String(cfg.text_size || "md").trim().toLowerCase();
       const textSize = ["sm", "md", "lg"].includes(sizeRaw) ? sizeRaw : "md";
       cleanCfg = { align, text_size: textSize };
+    } else if (blockType === "logo") {
+      cleanSize = "full";
+      cleanUrl = validateSafeUrl(url || "", { allowEmpty: true });
+      const imgUrl = validateAssetOrImageUrl(cfg.image_url || "", { allowEmpty: false });
+      const lSize = ["sm", "md", "lg"].includes(String(cfg.logo_size || "md").toLowerCase()) ? String(cfg.logo_size).toLowerCase() : "md";
+      const lShape = ["circle", "rounded"].includes(String(cfg.logo_shape || "circle").toLowerCase()) ? String(cfg.logo_shape).toLowerCase() : "circle";
+      const lFit = ["cover", "contain"].includes(String(cfg.logo_fit || "cover").toLowerCase()) ? String(cfg.logo_fit).toLowerCase() : "cover";
+      cleanCfg = { image_url: imgUrl, logo_size: lSize, logo_shape: lShape, logo_fit: lFit };
     } else if (blockType === "divider") {
       cleanSize = "full";
       const lStyleRaw = String(cfg.line_style || "solid").trim().toLowerCase();
@@ -423,6 +464,18 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
         : "web";
       cleanUrl = normalizeSocialTarget(platform, url);
       cleanCfg = { platform };
+      if (platform === "instagram") {
+        const igModeRaw = String(cfg.ig_preview_mode || "none").trim().toLowerCase();
+        const igMode = ["none", "image", "embed"].includes(igModeRaw) ? igModeRaw : "none";
+        cleanCfg.ig_preview_mode = igMode;
+        if (igMode === "image") {
+          cleanCfg.ig_image_url = validateAssetOrImageUrl(cfg.ig_image_url || "", { allowEmpty: false });
+        } else if (igMode === "embed") {
+          const igInfo = parseInstagramEmbedUrl(cfg.ig_post_url || "");
+          cleanCfg.ig_post_url = igInfo.post_url;
+          cleanCfg.ig_embed_url = igInfo.embed_url;
+        }
+      }
     } else if (blockType === "social_row") {
       const rawItems = Array.isArray(cfg.items) ? cfg.items : null;
       if (!rawItems) throw new ApiError(400, "Yuvarlak ikon listesi geçersiz.");
@@ -1279,7 +1332,7 @@ async function handleApi(path, method, request, url, env, db) {
     await db
       .prepare(
         `INSERT INTO blocks (page_id, block_type, title, subtitle, url, config_json, size, position, is_active, clicks_count, created_at, updated_at)
-         VALUES (?, 'button', 'Web Sitem', 'Beni yakından tanıyın', 'https://llinktr.com', '{"highlight":true,"badge":"Yeni"}', 'full', 1, 1, 0, ?, ?)`
+         VALUES (?, 'button', 'Web Sitem', '', 'https://llinktr.com', '{"highlight":true,"badge":""}', 'full', 1, 1, 0, ?, ?)`
       )
       .bind(pageId, now, now)
       .run();
