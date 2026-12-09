@@ -1296,3 +1296,46 @@
   color: var(--lime-ink);
   border-color: var(--lime);
 }
+
+.block-acc-card {
+  position: relative;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.block-acc-card.is-selected {
+  border-color: rgba(214, 255, 0, 0.45);
+  background: rgba(214, 255, 0, 0.06);
+  box-shadow: inset 4px 0 0 var(--lime), 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+.block-acc-card.is-selected::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--lime);
+  box-shadow: 0 0 10px rgba(214, 255, 0, 0.55);
+}
+
+.bulk-move-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(214, 255, 0, 0.08);
+  border: 1px solid rgba(214, 255, 0, 0.35);
+}
+
+.bulk-move-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

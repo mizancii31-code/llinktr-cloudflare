@@ -484,6 +484,23 @@ a.bio-card:hover {
   background: linear-gradient(90deg, var(--div-color), transparent);
 }
 
+.bio-divider-continuous {
+  gap: 0;
+}
+
+.bio-divider-continuous::after {
+  display: none;
+}
+
+.bio-divider-none {
+  min-height: 18px;
+}
+
+.bio-divider-none::before,
+.bio-divider-none::after {
+  display: none;
+}
+
 .bio-divider-diamond-mark {
   width: 8px;
   height: 8px;
@@ -901,8 +918,14 @@ a.bio-logo-block:hover {
 
 .bio-contact-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .bio-contact-actions {
+    grid-template-columns: 1fr;
+  }
 }
 
 .bio-contact-btn {
@@ -910,10 +933,13 @@ a.bio-logo-block:hover {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 9px 12px;
+  padding: 9px 14px;
   border-radius: 11px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: rgba(255, 255, 255, 0.08);
   color: var(--bio-text);
   border: 1px solid var(--bio-border);

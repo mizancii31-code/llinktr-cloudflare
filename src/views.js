@@ -59,14 +59,14 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
   <link rel="stylesheet" href="/static/css/design-system.css?v=10">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=13">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=14">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
 <body class="${esc(bodyClass)}">
   ${body}
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
-  <script src="/static/js/common.js?v=8" defer></script>
+  <script src="/static/js/common.js?v=9" defer></script>
   ${scripts}
 </body>
 </html>`;
@@ -225,7 +225,7 @@ function renderHeroPreviewBlock(b, slug, socialPlatforms, commercePresets) {
     return renderHeaderMarkup(b, cfg);
   }
   if (b.block_type === "divider") {
-    return `<div class="bio-block"><div class="bio-divider bio-divider-solid"></div></div>`;
+    return `<div class="bio-block"><div class="bio-divider bio-divider-solid bio-divider-continuous"></div></div>`;
   }
   if (b.block_type === "social") {
     const plat = socialPlatforms[cfg.platform || "web"] || socialPlatforms.web;
@@ -1224,12 +1224,12 @@ export function renderBuilderPage({
     title: `Bio Stüdyo (@${page.slug}) — llinktr`,
     baseUrl,
     seoRobots: "noindex, nofollow",
-    headExtra: `<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1">\n<link rel="stylesheet" href="/static/css/builder.css?v=10">`,
+    headExtra: `<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1">\n<link rel="stylesheet" href="/static/css/builder.css?v=11">`,
     body,
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
 <script src="/static/js/map-renderer.js?v=8" defer></script>
-<script src="/static/js/builder.js?v=15" defer></script>`,
+<script src="/static/js/builder.js?v=16" defer></script>`,
   });
 }
 
@@ -1257,9 +1257,10 @@ function renderPublicBlock(b, socialPlatforms, commercePresets) {
     const dColor = cfg.color || "";
     const lowTitle = String(b.title || "").trim().toLowerCase();
     const showTitle = b.title && !["ayırıcı", "divider", "çizgi"].includes(lowTitle);
+    const contClass = !showTitle && !["diamond", "split", "none"].includes(dStyle) ? " bio-divider-continuous" : "";
     return `<div class="bio-block">
-      <div class="bio-divider bio-divider-${esc(dStyle)}" style="--div-thick: ${dThick}px;${dColor ? ` --div-color: ${esc(dColor)};` : ""}">
-        ${showTitle ? `<span>${esc(b.title)}</span>` : dStyle === "diamond" ? `<span class="bio-divider-diamond-mark" aria-hidden="true"></span>` : ""}
+      <div class="bio-divider bio-divider-${esc(dStyle)}${contClass}" style="--div-thick: ${dThick}px;${dColor ? ` --div-color: ${esc(dColor)};` : ""}">
+        ${dStyle !== "none" && showTitle ? `<span>${esc(b.title)}</span>` : dStyle === "diamond" ? `<span class="bio-divider-diamond-mark" aria-hidden="true"></span>` : ""}
       </div>
     </div>`;
   }

@@ -79,7 +79,7 @@ import {
 
 const MAX_PAGES_PER_USER = 10;
 const MAX_BLOCKS_PER_PAGE = 50;
-const MAX_UPLOAD_RAW_BYTES = 650 * 1024; // 650 KB free D1-compatible Data URL upload limit (<= 1 MB/row D1 safety)
+const MAX_UPLOAD_RAW_BYTES = 250 * 1024; // 250 KB free D1-compatible Data URL upload limit (browser auto-compresses up to 20 MB down to <= 250 KB)
 
 const FONT_PAIR_IDS = new Set(FONT_PAIRINGS.map((f) => f.id));
 const ALLOWED_BUTTON_STYLES = new Set(["", "solid", "glass", "outline", "neon", "brutal"]);
@@ -469,7 +469,7 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
     } else if (blockType === "divider") {
       cleanSize = "full";
       const lStyleRaw = String(cfg.line_style || "solid").trim().toLowerCase();
-      const lStyle = ["solid", "dashed", "dotted", "double", "gradient", "wave", "diamond"].includes(lStyleRaw)
+      const lStyle = ["solid", "split", "dashed", "dotted", "double", "gradient", "wave", "diamond", "none"].includes(lStyleRaw)
         ? lStyleRaw
         : "solid";
       const thickNum = Number(cfg.thickness ?? 2);
@@ -2146,7 +2146,7 @@ async function handleApi(path, method, request, url, env, db) {
       const buf = new Uint8Array(await file.arrayBuffer());
       if (!buf.length) throw new ApiError(400, "Boş dosya yüklenemez.");
       if (buf.length > MAX_UPLOAD_RAW_BYTES) {
-        throw new ApiError(400, "Görsel sıkıştırıldıktan sonra bile 650 KB sınırını aşıyor; lütfen daha küçük bir fotoğraf veya https:// görsel bağlantısı kullanın.");
+        throw new ApiError(400, "Görsel otomatik sıkıştırıldıktan sonra bile 250 KB sınırını aşıyor; lütfen farklı bir fotoğraf veya https:// görsel bağlantısı kullanın.");
       }
       const mime = detectMimeFromMagic(buf);
       if (!mime) throw new ApiError(400, "Geçerli bir PNG, JPG, WebP veya GIF görseli yükleyin.");

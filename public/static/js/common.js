@@ -131,7 +131,7 @@
   async function prepareImageUpload(file, opts) {
     if (!file) throw new Error("Görsel seçilmedi.");
     const maxInputBytes = (opts && opts.maxInputBytes) || (20 * 1024 * 1024);
-    const targetBytes = (opts && opts.targetBytes) || (580 * 1024);
+    const targetBytes = (opts && opts.targetBytes) || (235 * 1024);
     if (file.size > maxInputBytes) {
       throw new Error("Seçilen dosya çok büyük (en fazla " + formatBytes(maxInputBytes) + " desteklenir).");
     }
@@ -139,8 +139,8 @@
       return { file: file, originalSize: file.size, finalSize: file.size, wasOptimized: false };
     }
     const img = await loadImageFromFile(file);
-    const dims = [1600, 1280, 1024, 840];
-    const quals = [0.88, 0.82, 0.76, 0.70, 0.62];
+    const dims = [1400, 1120, 900, 720, 560];
+    const quals = [0.85, 0.78, 0.70, 0.62, 0.54, 0.45];
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     let bestBlob = null;
@@ -171,12 +171,12 @@
       }
     }
 
-    if (bestBlob && bestBlob.size <= 640 * 1024) {
+    if (bestBlob && bestBlob.size <= 248 * 1024) {
       const ext = bestBlob.type === "image/webp" ? "webp" : "jpg";
       const optFile = new File([bestBlob], "optimized." + ext, { type: bestBlob.type });
       return { file: optFile, originalSize: file.size, finalSize: optFile.size, wasOptimized: true };
     }
-    throw new Error("Görsel kalite sınırında 650 KB altına sıkıştırılamadı; lütfen farklı bir görsel deneyin.");
+    throw new Error("Görsel 250 KB sınırının altına sıkıştırılamadı; lütfen farklı bir görsel deneyin.");
   }
 
   window.LL = {

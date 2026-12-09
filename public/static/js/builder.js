@@ -39,7 +39,23 @@
     deletedStack: [],
     pendingExitHref: "/panel",
     baselineSnapshot: null,
+    selectedBlockIds: new Set(),
+    lastSelectedBlockId: null,
   };
+
+  function bindSafeBackdropClose(backdropEl, closeFn) {
+    if (!backdropEl) return;
+    let downOnBackdrop = false;
+    backdropEl.addEventListener("mousedown", function (e) {
+      downOnBackdrop = e.target === backdropEl;
+    });
+    backdropEl.addEventListener("click", function (e) {
+      if (downOnBackdrop && e.target === backdropEl) {
+        closeFn();
+      }
+      downOnBackdrop = false;
+    });
+  }
 
   const blocksListEl = document.getElementById("builder-blocks-list");
   const blockBadgeEl = document.getElementById("builder-block-badge");
@@ -987,13 +1003,15 @@
       const dStyleSel = document.createElement("select");
       dStyleSel.className = "select";
       [
-        ["solid", "Düz Çizgi"],
+        ["solid", "Tek Düz Çizgi (Kesintisiz)"],
+        ["split", "Ortası Boş Çizgi (—  —)"],
         ["dashed", "Kesikli Çizgi (- - -)"],
         ["dotted", "Noktalı Çizgi (···)"],
         ["double", "Çift Çizgi (==)"],
         ["gradient", "Degrade / Neon Geçiş"],
         ["wave", "Dalgalı Çizgi (~)"],
         ["diamond", "Elmas Merkez Ayraç"],
+        ["none", "Görünmez Boşluk (Çizgisiz)"],
       ].forEach(function (pair) {
         const o = document.createElement("option");
         o.value = pair[0];
@@ -1939,6 +1957,71 @@
     };
   }
 
+  function handleBlockRangeSelect(e, blockId) {
+    if (!e.shiftKey && !e.ctrlKey && !e.metaKey) return false;
+    e.preventDefault();
+    try {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    } catch (_err) {}
+    const orderedIds = state.blocks.map(function (x) { return x.id; });
+    if (e.shiftKey && state.lastSelectedBlockId !== null) {
+      const i1 = orderedIds.indexOf(state.lastSelectedBlockId);
+      const i2 = orderedIds.indexOf(blockId);
+      if (i1 >= 0 && i2 >= 0) {
+        const start = Math.min(i1, i2);
+        const end = Math.max(i1, i2);
+        for (let k = start; k <= end; k++) {
+          state.selectedBlockIds.add(orderedIds[k]);
+        }
+      } else {
+        state.selectedBlockIds.add(blockId);
+      }
+    } else if (e.ctrlKey || e.metaKey) {
+      if (state.selectedBlockIds.has(blockId)) {
+        state.selectedBlockIds.delete(blockId);
+      } else {
+        state.selectedBlockIds.add(blockId);
+      }
+    } else {
+      state.selectedBlockIds.add(blockId);
+    }
+    state.lastSelectedBlockId = blockId;
+    renderAccordionBlocks();
+    return true;
+  }
+
+  async function moveSelectedBlocks(dir) {
+    const ids = state.blocks.map(function (x) { return x.id; });
+    const selSet = state.selectedBlockIds;
+    if (!selSet.size) return;
+    if (dir === "up") {
+      for (let i = 1; i < ids.length; i++) {
+        if (selSet.has(ids[i]) && !selSet.has(ids[i - 1])) {
+          const tmp = ids[i - 1];
+          ids[i - 1] = ids[i];
+          ids[i] = tmp;
+        }
+      }
+    } else {
+      for (let i = ids.length - 2; i >= 0; i--) {
+        if (selSet.has(ids[i]) && !selSet.has(ids[i + 1])) {
+          const tmp = ids[i + 1];
+          ids[i + 1] = ids[i];
+          ids[i] = tmp;
+        }
+      }
+    }
+    try {
+      const res = await window.LL.apiJson("/api/pages/" + pageId + "/blocks/reorder", { method: "POST", body: JSON.stringify({ block_ids: ids }) }, csrf);
+      state.blocks = res.blocks || [];
+      markDirty();
+      renderAll();
+    } catch (err) {
+      window.LL.showToast(err.message, "error");
+    }
+  }
+
   function renderAccordionBlocks() {
     blocksListEl.innerHTML = "";
     state.pendingBlockSaveFn = null;
@@ -1947,9 +2030,48 @@
       return;
     }
 
+    const validIds = new Set(state.blocks.map(function (x) { return x.id; }));
+    Array.from(state.selectedBlockIds).forEach(function (sid) {
+      if (!validIds.has(sid)) state.selectedBlockIds.delete(sid);
+    });
+
+    if (state.selectedBlockIds.size > 0) {
+      const bulkBar = window.LL.createEl("div", "bulk-move-bar");
+      bulkBar.id = "bulk-move-bar";
+      const leftInfo = document.createElement("div");
+      leftInfo.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
+      leftInfo.appendChild(window.LL.createEl("span", "badge badge-lime", state.selectedBlockIds.size + " blok seçili"));
+      leftInfo.appendChild(window.LL.createEl("span", "", "Oklarla veya sürükleyerek toplu taşıyın (çıkmak için boşluğa tıklayın)")).style.cssText = "font-size:0.78rem; color:var(--text-muted);";
+
+      const rightActs = window.LL.createEl("div", "bulk-move-actions");
+      const bUp = window.LL.createEl("button", "btn btn-outline btn-xs", "↑ Toplu Yukarı");
+      bUp.type = "button";
+      bUp.addEventListener("click", function () { moveSelectedBlocks("up"); });
+      const bDown = window.LL.createEl("button", "btn btn-outline btn-xs", "↓ Toplu Aşağı");
+      bDown.type = "button";
+      bDown.addEventListener("click", function () { moveSelectedBlocks("down"); });
+      const bClr = window.LL.createEl("button", "btn btn-ghost btn-xs", "Seçimi Kapat");
+      bClr.type = "button";
+      bClr.addEventListener("click", function () {
+        state.selectedBlockIds.clear();
+        state.lastSelectedBlockId = null;
+        renderAccordionBlocks();
+      });
+      rightActs.appendChild(bUp);
+      rightActs.appendChild(bDown);
+      rightActs.appendChild(bClr);
+      bulkBar.appendChild(leftInfo);
+      bulkBar.appendChild(rightActs);
+      blocksListEl.appendChild(bulkBar);
+    }
+
     state.blocks.forEach(function (b, idx) {
       const isExpanded = state.expandedBlockId === b.id;
-      const card = window.LL.createEl("div", "block-acc-card" + (b.is_active ? "" : " inactive"));
+      const isSelected = state.selectedBlockIds.has(b.id);
+      const card = window.LL.createEl(
+        "div",
+        "block-acc-card" + (b.is_active ? "" : " inactive") + (isSelected ? " is-selected" : "")
+      );
       card.draggable = true;
       card.dataset.blockId = String(b.id);
 
@@ -1973,16 +2095,32 @@
         card.classList.remove("drag-over");
         if (!state.draggedBlockId || state.draggedBlockId === b.id) return;
         const ids = state.blocks.map(function (x) { return x.id; });
-        const fromIdx = ids.indexOf(state.draggedBlockId);
-        const toIdx = ids.indexOf(b.id);
-        if (fromIdx < 0 || toIdx < 0) return;
-        const moved = ids.splice(fromIdx, 1)[0];
-        ids.splice(toIdx, 0, moved);
+        let nextOrder = ids;
+        if (state.selectedBlockIds.has(state.draggedBlockId) && state.selectedBlockIds.size > 1 && !state.selectedBlockIds.has(b.id)) {
+          const movingGroup = ids.filter(function (id) { return state.selectedBlockIds.has(id); });
+          const remaining = ids.filter(function (id) { return !state.selectedBlockIds.has(id); });
+          const origDragIdx = ids.indexOf(state.draggedBlockId);
+          const origDropIdx = ids.indexOf(b.id);
+          let targetIdx = remaining.indexOf(b.id);
+          if (origDragIdx < origDropIdx) targetIdx += 1;
+          remaining.splice(targetIdx, 0, ...movingGroup);
+          nextOrder = remaining;
+        } else {
+          const fromIdx = ids.indexOf(state.draggedBlockId);
+          const toIdx = ids.indexOf(b.id);
+          if (fromIdx < 0 || toIdx < 0) return;
+          const moved = ids.splice(fromIdx, 1)[0];
+          ids.splice(toIdx, 0, moved);
+          nextOrder = ids;
+        }
         try {
-          await window.LL.apiJson("/api/pages/" + pageId + "/blocks/reorder", { method: "POST", body: JSON.stringify({ block_ids: ids }) }, csrf);
+          await window.LL.apiJson("/api/pages/" + pageId + "/blocks/reorder", { method: "POST", body: JSON.stringify({ block_ids: nextOrder }) }, csrf);
           await loadStudio(true);
           markDirty();
-          window.LL.showToast("Blok sırası güncellendi.", "success");
+          window.LL.showToast(
+            state.selectedBlockIds.size > 1 && state.selectedBlockIds.has(state.draggedBlockId) ? "Seçili bloklar toplu taşındı." : "Blok sırası güncellendi.",
+            "success"
+          );
         } catch (err) {
           window.LL.showToast(err.message, "error");
         }
@@ -1990,12 +2128,14 @@
 
       const head = window.LL.createEl("div", "block-acc-head");
       const dragHandle = window.LL.createEl("span", "block-drag-handle", "⋮⋮");
-      dragHandle.title = "Sürükleyip bırak";
+      dragHandle.title = "Sürükleyip bırak (Shift+Tıkla ile çoklu seç)";
       head.appendChild(dragHandle);
       head.appendChild(makeBlockRowThumb(b));
 
       const info = window.LL.createEl("div", "block-acc-info");
-      info.addEventListener("click", function () {
+      info.addEventListener("click", function (e) {
+        if (handleBlockRangeSelect(e, b.id)) return;
+        state.lastSelectedBlockId = b.id;
         state.expandedBlockId = isExpanded ? null : b.id;
         renderAccordionBlocks();
       });
@@ -2027,13 +2167,43 @@
 
       const upBtn = window.LL.createEl("button", "btn btn-outline btn-sm", "↑");
       upBtn.type = "button";
-      upBtn.disabled = idx === 0;
-      upBtn.addEventListener("click", function () { moveBlock(b.id, "up"); });
+      upBtn.title = "Yukarı taşı";
+      upBtn.disabled = !isSelected && idx === 0;
+      upBtn.addEventListener("click", function () {
+        if (state.selectedBlockIds.has(b.id) && state.selectedBlockIds.size > 1) {
+          moveSelectedBlocks("up");
+        } else {
+          moveBlock(b.id, "up");
+        }
+      });
 
       const downBtn = window.LL.createEl("button", "btn btn-outline btn-sm", "↓");
       downBtn.type = "button";
-      downBtn.disabled = idx === state.blocks.length - 1;
-      downBtn.addEventListener("click", function () { moveBlock(b.id, "down"); });
+      downBtn.title = "Aşağı taşı";
+      downBtn.disabled = !isSelected && idx === state.blocks.length - 1;
+      downBtn.addEventListener("click", function () {
+        if (state.selectedBlockIds.has(b.id) && state.selectedBlockIds.size > 1) {
+          moveSelectedBlocks("down");
+        } else {
+          moveBlock(b.id, "down");
+        }
+      });
+
+      const copyRowBtn = window.LL.createEl("button", "btn btn-outline btn-sm");
+      copyRowBtn.type = "button";
+      copyRowBtn.title = "Bloğu Kopyala";
+      copyRowBtn.setAttribute("aria-label", "Bloğu Kopyala");
+      copyRowBtn.appendChild(window.LL.svgIcon("copy", "ui-icon-sm"));
+      copyRowBtn.addEventListener("click", async function () {
+        try {
+          await window.LL.apiJson("/api/pages/" + pageId + "/blocks/" + b.id + "/duplicate", { method: "POST" }, csrf);
+          await loadStudio(true);
+          markDirty();
+          window.LL.showToast("Blok kopyalandı!", "success");
+        } catch (err) {
+          window.LL.showToast(err.message, "error");
+        }
+      });
 
       const toggleBtn = window.LL.createEl("button", "btn btn-outline btn-sm", b.is_active ? "Gizle" : "Göster");
       toggleBtn.type = "button";
@@ -2072,6 +2242,7 @@
           });
           await window.LL.apiJson("/api/pages/" + pageId + "/blocks/" + b.id, { method: "DELETE" }, csrf);
           if (state.expandedBlockId === b.id) state.expandedBlockId = null;
+          state.selectedBlockIds.delete(b.id);
           await loadStudio(true);
           markDirty();
           window.LL.showToast("Blok silindi (Ctrl+Z ile geri getirebilirsiniz).", "success");
@@ -2082,6 +2253,7 @@
 
       actions.appendChild(upBtn);
       actions.appendChild(downBtn);
+      actions.appendChild(copyRowBtn);
       actions.appendChild(toggleBtn);
       actions.appendChild(editBtn);
       actions.appendChild(delBtn);
@@ -2276,7 +2448,7 @@
   if (bcModal && bcForm) {
     document.getElementById("bc-close").addEventListener("click", closeBlockComposer);
     document.getElementById("bc-cancel").addEventListener("click", closeBlockComposer);
-    bcModal.addEventListener("click", function (e) { if (e.target === bcModal) closeBlockComposer(); });
+    bindSafeBackdropClose(bcModal, closeBlockComposer);
     bcForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       if (typeof composerCollectFn !== "function") return;
@@ -2396,7 +2568,7 @@
     drawer.classList.remove("hidden");
   });
   document.getElementById("lib-close").addEventListener("click", function () { drawer.classList.add("hidden"); });
-  drawer.addEventListener("click", function (e) { if (e.target === drawer) drawer.classList.add("hidden"); });
+  bindSafeBackdropClose(drawer, function () { drawer.classList.add("hidden"); });
   libSearch.addEventListener("input", renderLibrary);
   libSearch.addEventListener("keydown", async function (e) {
     if (e.key === "Enter") {
@@ -2810,12 +2982,24 @@
 
   document.getElementById("btn-open-theme-creator").addEventListener("click", function () { tcModal.classList.remove("hidden"); });
   document.getElementById("tc-close").addEventListener("click", function () { tcModal.classList.add("hidden"); });
-  tcModal.addEventListener("click", function (e) { if (e.target === tcModal) tcModal.classList.add("hidden"); });
-  document.getElementById("gallery-modal").addEventListener("click", function (e) {
-    if (e.target === document.getElementById("gallery-modal")) document.getElementById("gallery-modal").classList.add("hidden");
+  bindSafeBackdropClose(tcModal, function () { tcModal.classList.add("hidden"); });
+  bindSafeBackdropClose(document.getElementById("gallery-modal"), function () { document.getElementById("gallery-modal").classList.add("hidden"); });
+  document.addEventListener("click", function (e) {
+    if (state.selectedBlockIds.size > 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      if (!e.target.closest(".block-acc-card") && !e.target.closest("#bulk-move-bar")) {
+        state.selectedBlockIds.clear();
+        state.lastSelectedBlockId = null;
+        renderAccordionBlocks();
+      }
+    }
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
+      if (state.selectedBlockIds.size > 0) {
+        state.selectedBlockIds.clear();
+        state.lastSelectedBlockId = null;
+        renderAccordionBlocks();
+      }
       tcModal.classList.add("hidden");
       document.getElementById("gallery-modal").classList.add("hidden");
       drawer.classList.add("hidden");
@@ -3269,11 +3453,13 @@
         const dStyle = cfg.line_style || "solid";
         const dThick = cfg.thickness || 2;
         const dCol = cfg.color || "";
-        const divEl = window.LL.createEl("div", "bio-divider bio-divider-" + dStyle);
+        const cleanDivTitle = (b.title || "").trim();
+        const showTitle = Boolean(cleanDivTitle && !["ayırıcı", "divider", "çizgi"].includes(cleanDivTitle.toLowerCase()));
+        const contClass = !showTitle && !["diamond", "split", "none"].includes(dStyle) ? " bio-divider-continuous" : "";
+        const divEl = window.LL.createEl("div", "bio-divider bio-divider-" + dStyle + contClass);
         divEl.style.setProperty("--div-thick", dThick + "px");
         if (dCol) divEl.style.setProperty("--div-color", dCol);
-        const cleanDivTitle = (b.title || "").trim();
-        if (cleanDivTitle && !["ayırıcı", "divider", "çizgi"].includes(cleanDivTitle.toLowerCase())) {
+        if (dStyle !== "none" && showTitle) {
           divEl.appendChild(window.LL.createEl("span", "", cleanDivTitle));
         } else if (dStyle === "diamond") {
           divEl.appendChild(window.LL.createEl("span", "bio-divider-diamond-mark", ""));
@@ -3748,9 +3934,7 @@
         window.LL.showToast(err.message, "error");
       }
     });
-    unsavedExitModal.addEventListener("click", function (e) {
-      if (e.target === unsavedExitModal) unsavedExitModal.classList.add("hidden");
-    });
+    bindSafeBackdropClose(unsavedExitModal, function () { unsavedExitModal.classList.add("hidden"); });
   }
 
   window.addEventListener("beforeunload", function (e) {

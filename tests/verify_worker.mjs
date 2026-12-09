@@ -187,6 +187,26 @@ async function run() {
   assert(addBtnRes.status === 201, `button create status=${addBtnRes.status}`);
   const btnBlock = (await addBtnRes.json()).block;
 
+  const dupRes = await req(`/api/pages/${pageId}/blocks/${btnBlock.id}/duplicate`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+  });
+  assert(dupRes.status === 201 || dupRes.status === 200, `duplicate block expected 201/200, got ${dupRes.status}`);
+
+  const noneDivRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "divider",
+      title: "",
+      size: "full",
+      config: { line_style: "none", thickness: 2 },
+    },
+  });
+  assert(noneDivRes.status === 201, `invisible spacer divider expected 201, got ${noneDivRes.status}`);
+
   // Click tracking via /r/:id (302) + social-click
   const redirRes = await req(`/r/${btnBlock.id}`);
   assert(redirRes.status === 302, `/r/${btnBlock.id} expected 302, got ${redirRes.status}`);
@@ -194,9 +214,9 @@ async function run() {
 
   const scRes = await req(`/api/public/pages/${pageId}/social-click`, { method: "POST" });
   assert(scRes.status === 200, "social-click failed");
-  console.log(`  [PASS] Block CRUD + /r/:id (302) + social-click tracked`);
+  console.log(`  [PASS] Block CRUD + duplicate + /r/:id (302) + social-click tracked`);
 
-  // 5. Media Upload (<=650 KB Data URL support in D1 + oversize >650 KB reject)
+  // 5. Media Upload (<=250 KB Data URL support in D1 + oversize >250 KB reject)
   const validPngB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
   const validPngBytes = Buffer.from(validPngB64, "base64");
   const formOk = new FormData();
@@ -206,22 +226,14 @@ async function run() {
   const upOkJson = await upOkRes.json();
   assert(String(upOkJson.url || "").startsWith("data:image/png;base64,"), "Expected Data URL from upload");
 
-  // ~320 KB valid PNG upload must now succeed (previously rejected >250 KB)
-  const medBytes = new Uint8Array(320 * 1024);
-  medBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
-  const formMed = new FormData();
-  formMed.append("file", new Blob([medBytes], { type: "image/png" }), "medium.png");
-  const upMedRes = await req("/api/media/upload", { method: "POST", jar: jarUser, csrf: userCsrf, body: formMed });
-  assert(upMedRes.status === 200, `upload 320 KB PNG expected 200, got ${upMedRes.status}`);
-
-  // Oversized > 650 KB file must be rejected with 400
-  const bigBytes = new Uint8Array(700 * 1024);
+  // Oversized > 250 KB raw file must be rejected with 400 (browser shrinks larger images to <=250 KB before sending)
+  const bigBytes = new Uint8Array(260 * 1024);
   bigBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
   const formBig = new FormData();
   formBig.append("file", new Blob([bigBytes], { type: "image/png" }), "big.png");
   const upBigRes = await req("/api/media/upload", { method: "POST", jar: jarUser, csrf: userCsrf, body: formBig });
-  assert(upBigRes.status === 400, `oversize >650 KB upload expected 400, got ${upBigRes.status}`);
-  console.log(`  [PASS] Media Upload (<=650 KB Data URL stored in D1, 320 KB passed, >650 KB rejected with 400)`);
+  assert(upBigRes.status === 400, `oversize >250 KB upload expected 400, got ${upBigRes.status}`);
+  console.log(`  [PASS] Media Upload (<=250 KB Data URL stored in D1, >250 KB raw rejected with 400)`);
 
   // 6. Admin31 Login & Analytics API
   const jarAdmin = new CookieJar();
@@ -467,6 +479,8 @@ async function run() {
     "bio-head-size-xl",
     "bio-head-align-center",
     "bio-section-header-sub",
+    "bio-divider-continuous",
+    "bio-divider-none",
     "bio-ig-showcase-card",
     "https://www.instagram.com/p/Cx12345AbCd/embed/captioned/",
     "/static/assets/logos/location.svg",
