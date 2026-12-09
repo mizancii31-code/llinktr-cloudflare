@@ -785,12 +785,12 @@ ${renderFooter()}
     canonicalUrl: `${baseUrl}/`,
     baseUrl,
     bodyClass: "landing-cinema-page",
-    headExtra: `<link rel="stylesheet" href="/static/css/landing.css?v=11">`,
+    headExtra: `<link rel="stylesheet" href="/static/css/landing.css?v=12">`,
     body,
     scripts: `<script src="/static/vendor/gsap/gsap.min.js?v=1" defer></script>
 <script src="/static/vendor/gsap/ScrollTrigger.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
-<script src="/static/js/landing.js?v=12" defer></script>`,
+<script src="/static/js/landing.js?v=13" defer></script>`,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "WebApplication",

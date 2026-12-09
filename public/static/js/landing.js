@@ -349,9 +349,12 @@
 
   [scrollCue, scrollCueCorner].forEach(function (btn) {
     if (!btn) return;
-    btn.addEventListener("click", function () {
-      const stepY = Math.max(420, Math.round(window.innerHeight * 0.9));
-      window.scrollBy({ top: stepY, behavior: "smooth" });
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      const curY = window.scrollY || window.pageYOffset || 0;
+      const stepY = Math.max(460, Math.round(window.innerHeight * 0.9));
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: Math.min(maxY, curY + stepY), behavior: "smooth" });
     });
   });
 
