@@ -1072,6 +1072,10 @@ a.bio-card:hover {
 }
 
 @media (max-width: 520px) {
+  .bio-shell {
+    padding-bottom: 74px;
+  }
+
   .pub-scroll-controls {
     right: 12px;
     bottom: 14px;
@@ -1179,7 +1183,7 @@ a.bio-card:hover {
 .bio-effect-glow,
 .bio-effect-reveal {
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .bio-effect-float .bio-shell,

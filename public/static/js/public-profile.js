@@ -157,18 +157,44 @@
   });
 
   // Floating bottom-right scroll controls (↑ / ↓)
+  function scrollBioPage(direction) {
+    const step = Math.max(240, Math.round(window.innerHeight * 0.78)) * direction;
+    const candidates = [
+      document.scrollingElement,
+      document.documentElement,
+      document.body,
+      document.querySelector(".bio-stage"),
+    ].filter(Boolean);
+
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      if (el.scrollHeight > el.clientHeight + 2) {
+        const before = el.scrollTop;
+        const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+        const target = Math.max(0, Math.min(maxTop, before + step));
+        if (Math.abs(target - before) >= 1) {
+          if (typeof el.scrollTo === "function") {
+            el.scrollTo({ top: target, behavior: "smooth" });
+          } else {
+            el.scrollTop = target;
+          }
+          return;
+        }
+      }
+    }
+    window.scrollBy({ top: step, behavior: "smooth" });
+  }
+
   const scrollUpBtn = document.getElementById("pub-scroll-up");
   const scrollDownBtn = document.getElementById("pub-scroll-down");
   if (scrollUpBtn) {
     scrollUpBtn.addEventListener("click", function () {
-      const step = Math.max(240, Math.round(window.innerHeight * 0.78));
-      window.scrollBy({ top: -step, behavior: "smooth" });
+      scrollBioPage(-1);
     });
   }
   if (scrollDownBtn) {
     scrollDownBtn.addEventListener("click", function () {
-      const step = Math.max(240, Math.round(window.innerHeight * 0.78));
-      window.scrollBy({ top: step, behavior: "smooth" });
+      scrollBioPage(1);
     });
   }
 

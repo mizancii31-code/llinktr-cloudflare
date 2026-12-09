@@ -58,8 +58,8 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
-  <link rel="stylesheet" href="/static/css/design-system.css?v=9">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=9">
+  <link rel="stylesheet" href="/static/css/design-system.css?v=10">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=10">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
@@ -1498,7 +1498,7 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
 <script src="/static/js/map-renderer.js?v=7" defer></script>
-<script src="/static/js/public-profile.js?v=9" defer></script>`,
+<script src="/static/js/public-profile.js?v=10" defer></script>`,
   });
 }
 
