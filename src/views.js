@@ -59,7 +59,7 @@ function renderBase({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap">
   <link rel="stylesheet" href="/static/css/design-system.css?v=10">
-  <link rel="stylesheet" href="/static/css/bio-engine.css?v=14">
+  <link rel="stylesheet" href="/static/css/bio-engine.css?v=15">
   ${jsonLd ? `<script type="application/ld+json">${safeJson(jsonLd)}</script>` : ""}
   ${headExtra}
 </head>
@@ -815,7 +815,7 @@ ${renderFooter()}
     body,
     scripts: `<script src="/static/vendor/gsap/gsap.min.js?v=1" defer></script>
 <script src="/static/vendor/gsap/ScrollTrigger.min.js?v=1" defer></script>
-<script src="/static/js/bio-effects.js?v=2" defer></script>
+<script src="/static/js/bio-effects.js?v=3" defer></script>
 <script src="/static/js/landing.js?v=13" defer></script>`,
     jsonLd: {
       "@context": "https://schema.org",
@@ -1227,7 +1227,7 @@ export function renderBuilderPage({
     headExtra: `<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1">\n<link rel="stylesheet" href="/static/css/builder.css?v=11">`,
     body,
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
-<script src="/static/js/bio-effects.js?v=2" defer></script>
+<script src="/static/js/bio-effects.js?v=3" defer></script>
 <script src="/static/js/map-renderer.js?v=8" defer></script>
 <script src="/static/js/builder.js?v=16" defer></script>`,
   });
@@ -1562,7 +1562,7 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     headExtra: `<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1">\n${customStyleTag}`,
     body,
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
-<script src="/static/js/bio-effects.js?v=2" defer></script>
+<script src="/static/js/bio-effects.js?v=3" defer></script>
 <script src="/static/js/map-renderer.js?v=8" defer></script>
 <script src="/static/js/public-profile.js?v=10" defer></script>`,
   });

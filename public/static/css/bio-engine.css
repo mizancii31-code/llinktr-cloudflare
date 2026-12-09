@@ -41,6 +41,15 @@
   z-index: 0;
 }
 
+.bio-fx-canvas-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
 .bio-shell-compact {
   max-width: 100%;
   padding: 12px 12px 28px;
@@ -1004,10 +1013,10 @@ a.bio-logo-block:hover {
 .bio-gallery-slide {
   flex: 0 0 82%;
   scroll-snap-align: start;
-  border-radius: 14px;
+  border-radius: calc(var(--bio-radius, 18px) - 4px);
   overflow: hidden;
   border: 1px solid var(--bio-border);
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bio-card);
   position: relative;
 }
 
@@ -1022,8 +1031,11 @@ a.bio-logo-block:hover {
   padding: 7px 10px;
   font-size: 0.78rem;
   font-weight: 600;
+  font-family: var(--bio-font-body);
   color: var(--bio-text);
-  background: rgba(0, 0, 0, 0.36);
+  background: var(--bio-card);
+  background: color-mix(in srgb, var(--bio-card) 94%, var(--bio-accent) 6%);
+  border-top: 1px solid var(--bio-border);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1038,21 +1050,23 @@ a.bio-logo-block:hover {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  border: 1px solid var(--bio-border);
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--bio-text);
+  border: 1px solid var(--bio-btn-border);
+  background: var(--bio-btn-bg);
+  background: color-mix(in srgb, var(--bio-btn-bg) 88%, transparent);
+  color: var(--bio-btn-text);
   font-weight: 800;
   cursor: pointer;
   display: grid;
   place-items: center;
   line-height: 1;
-  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .bio-gallery-nav-btn:hover {
   background: var(--bio-accent);
   color: var(--bio-btn-text);
   border-color: transparent;
+  filter: brightness(1.06);
 }
 
 .bio-gallery-side-btn {
@@ -1063,23 +1077,25 @@ a.bio-logo-block:hover {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(10, 14, 22, 0.72);
-  color: #ffffff;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--bio-btn-border);
+  background: var(--bio-btn-bg);
+  background: color-mix(in srgb, var(--bio-btn-bg) 88%, transparent);
+  color: var(--bio-btn-text);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
   font-size: 1.15rem;
   font-weight: 800;
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .bio-gallery-side-btn:hover {
   background: var(--bio-accent);
   color: var(--bio-btn-text);
   border-color: transparent;
+  filter: brightness(1.06);
   transform: translateY(-50%) scale(1.06);
 }
 
@@ -1112,7 +1128,8 @@ a.bio-logo-block:hover {
   border-radius: 999px;
   border: none;
   padding: 0;
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--bio-border);
+  background: color-mix(in srgb, var(--bio-text) 24%, transparent);
   cursor: pointer;
   transition: width 0.2s ease, background 0.2s ease;
 }
@@ -1128,7 +1145,7 @@ a.bio-logo-block:hover {
   gap: 6px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(7, 10, 16, 0.78);
+  background: var(--bio-card);
   border: 1px solid var(--bio-border);
 }
 
@@ -1139,7 +1156,7 @@ a.bio-logo-block:hover {
   gap: 10px;
   padding: 7px 10px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--bio-text) 6%, transparent);
   color: var(--bio-text);
   text-decoration: none;
   font-size: 0.82rem;
@@ -1148,7 +1165,7 @@ a.bio-logo-block:hover {
 }
 
 .bio-map-sheet-row:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--bio-accent) 16%, transparent);
 }
 
 .bio-gallery-grid2 {
@@ -1161,7 +1178,7 @@ a.bio-logo-block:hover {
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--bio-border);
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bio-card);
 }
 
 .bio-gallery-tile img {

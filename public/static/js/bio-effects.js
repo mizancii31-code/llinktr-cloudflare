@@ -27,6 +27,114 @@
     }
     const oldCanvas = stageEl.querySelector(":scope > canvas.bio-fx-canvas");
     if (oldCanvas) oldCanvas.remove();
+    const oldFrontCanvas = stageEl.querySelector(":scope > canvas.bio-fx-canvas-front");
+    if (oldFrontCanvas) oldFrontCanvas.remove();
+  }
+
+  function createFlakeParticle(width, height, isFront, randomY) {
+    const r = isFront ? 2.1 + Math.random() * 2.9 : 1.0 + Math.random() * 2.1;
+    return {
+      x: Math.random() * (width + 24) - 12,
+      y: randomY ? Math.random() * height : -12 - Math.random() * 28,
+      r: r,
+      vy: isFront ? 0.88 + Math.random() * 1.25 : 0.42 + Math.random() * 0.9,
+      vxBias: (Math.random() - 0.5) * (isFront ? 0.35 : 0.2),
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: 0.015 + Math.random() * 0.025,
+      swayAmp: isFront ? 0.55 + Math.random() * 0.65 : 0.3 + Math.random() * 0.45,
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 0.022,
+      crystal: isFront ? Math.random() < 0.36 : Math.random() < 0.14,
+      alpha: isFront ? 0.68 + Math.random() * 0.28 : 0.42 + Math.random() * 0.36,
+    };
+  }
+
+  function drawSnowflake(targetCtx, f, windX, isFront) {
+    targetCtx.save();
+    targetCtx.translate(f.x, f.y);
+    targetCtx.globalAlpha = f.alpha;
+    if (isFront) {
+      targetCtx.shadowColor = "rgba(15, 28, 52, 0.18)";
+      targetCtx.shadowBlur = 3;
+      targetCtx.shadowOffsetY = 1;
+    }
+
+    if (f.crystal && f.r >= 2.2) {
+      targetCtx.rotate(f.rot);
+      targetCtx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+      targetCtx.lineWidth = Math.max(0.9, f.r * 0.26);
+      targetCtx.lineCap = "round";
+      const arm = f.r * 1.65;
+      const twig = arm * 0.38;
+      for (let a = 0; a < 6; a++) {
+        targetCtx.rotate(Math.PI / 3);
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, 0);
+        targetCtx.lineTo(0, -arm);
+        targetCtx.moveTo(0, -arm * 0.58);
+        targetCtx.lineTo(-twig * 0.7, -arm * 0.78);
+        targetCtx.moveTo(0, -arm * 0.58);
+        targetCtx.lineTo(twig * 0.7, -arm * 0.78);
+        targetCtx.stroke();
+      }
+    } else {
+      const grad = targetCtx.createRadialGradient(0, 0, 0, 0, 0, f.r * 1.35);
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+      grad.addColorStop(0.55, "rgba(241, 247, 255, 0.85)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      targetCtx.fillStyle = grad;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, f.r * 1.35, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+    targetCtx.restore();
+    void windX;
+  }
+
+  function drawCornerSnow(fctx, corner) {
+    const lvl = corner.state.currentLevel;
+    if (lvl <= 0.03) return;
+    const widthScale = 0.42 + 0.58 * lvl;
+    const heightScale = 0.28 + 0.72 * lvl;
+    const w = Math.min(72, Math.max(24, corner.w * corner.state.widthRatio)) * widthScale;
+    const h = corner.state.maxHeight * heightScale;
+    const r = Math.min(corner.r, corner.h * 0.45, w * 0.55);
+    const drape = Math.min(corner.h * 0.48, Math.max(r + 4, h * 1.45)) * (0.4 + 0.6 * lvl);
+    const lobeX = w * corner.state.lobeBias;
+
+    fctx.save();
+    if (corner.side === "right") {
+      fctx.translate(corner.x + corner.w, corner.y);
+      fctx.scale(-1, 1);
+    } else {
+      fctx.translate(corner.x, corner.y);
+    }
+
+    fctx.shadowColor = "rgba(15, 28, 52, 0.17)";
+    fctx.shadowBlur = 4;
+    fctx.shadowOffsetY = 2;
+
+    const grad = fctx.createLinearGradient(0, -h, 0, drape);
+    grad.addColorStop(0, "#FFFFFF");
+    grad.addColorStop(0.65, "#F1F7FF");
+    grad.addColorStop(1, "#DCE9F9");
+    fctx.fillStyle = grad;
+
+    fctx.beginPath();
+    fctx.moveTo(-2, drape);
+    fctx.bezierCurveTo(-3, Math.max(2, r * 0.35), -1, -h * 0.75, Math.max(4, r * 0.55), -h * 0.92);
+    fctx.bezierCurveTo(lobeX * 0.72, -h * 1.15, lobeX * 1.28, -h * 0.96, w * 0.68, -h * 0.45);
+    fctx.bezierCurveTo(w * 0.88, -h * 0.22, w * 0.98, 0, w, 2);
+    fctx.bezierCurveTo(w * 0.72, h * 0.26, w * 0.34, h * 0.16, Math.max(5, r * 0.52), Math.max(4, r * 0.46));
+    fctx.bezierCurveTo(2, Math.max(6, drape * 0.55), 3, drape * 0.9, -2, drape);
+    fctx.closePath();
+    fctx.fill();
+
+    fctx.shadowColor = "transparent";
+    fctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    fctx.lineWidth = 1;
+    fctx.stroke();
+    fctx.restore();
   }
 
   function mountEffect(stageEl, effectName) {
@@ -34,6 +142,8 @@
     unmountEffect(stageEl);
     if (!effectName || !CANVAS_EFFECTS.has(effectName)) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const isSnowEffect = effectName === "snow_crystal";
 
     const canvas = document.createElement("canvas");
     canvas.className = "bio-fx-canvas";
@@ -43,23 +153,118 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    let frontCanvas = null;
+    let frontCtx = null;
+    if (isSnowEffect) {
+      frontCanvas = document.createElement("canvas");
+      frontCanvas.className = "bio-fx-canvas-front";
+      frontCanvas.setAttribute("aria-hidden", "true");
+      stageEl.appendChild(frontCanvas);
+      frontCtx = frontCanvas.getContext("2d");
+    }
+
     let width = 360;
     let height = 640;
     let dpr = 1;
+    let domScaleX = 1;
+    let domScaleY = 1;
     let rafId = 0;
     let stopped = false;
 
     const pointer = { x: -999, y: -999, active: false, vx: 0, vy: 0 };
     const bursts = [];
+    const brushPuffs = [];
+    const cardSnowProfiles = new WeakMap();
+    let activeSnowCorners = [];
+
+    function refreshSnowCorners() {
+      if (!isSnowEffect) return;
+      const stageRect = stageEl.getBoundingClientRect();
+      const baseW = stageEl.clientWidth || stageRect.width || 360;
+      const baseH = stageEl.clientHeight || stageRect.height || 640;
+      domScaleX = baseW > 0 && stageRect.width > 0 ? stageRect.width / baseW : 1;
+      domScaleY = baseH > 0 && stageRect.height > 0 ? stageRect.height / baseH : 1;
+
+      const nextCorners = [];
+      const cards = stageEl.querySelectorAll(".bio-card");
+      cards.forEach(function (card) {
+        const cr = card.getBoundingClientRect();
+        const cw = cr.width / domScaleX;
+        const ch = cr.height / domScaleY;
+        if (cw < 80 || ch < 24) return;
+
+        let profile = cardSnowProfiles.get(card);
+        if (!profile) {
+          const hasSnow = Math.random() < 0.64;
+          const entries = [];
+          if (hasSnow) {
+            const roll = Math.random();
+            const sides = roll < 0.38 ? ["left"] : roll < 0.76 ? ["right"] : ["left", "right"];
+            sides.forEach(function (side) {
+              const target = 0.36 + Math.random() * 0.64;
+              entries.push({
+                side: side,
+                targetLevel: target,
+                currentLevel: target,
+                widthRatio: 0.19 + Math.random() * 0.16,
+                maxHeight: 6.5 + Math.random() * 6.5,
+                lobeBias: 0.36 + Math.random() * 0.28,
+                lastWipedAt: 0,
+              });
+            });
+          }
+          profile = { entries: entries };
+          cardSnowProfiles.set(card, profile);
+        }
+
+        if (!profile.entries.length) return;
+        const cx = (cr.left - stageRect.left) / domScaleX;
+        const cy = (cr.top - stageRect.top) / domScaleY;
+        const cs = window.getComputedStyle(card);
+        const rTL = Math.min(22, Math.max(4, parseFloat(cs.borderTopLeftRadius) || 14));
+        const rTR = Math.min(22, Math.max(4, parseFloat(cs.borderTopRightRadius) || 14));
+
+        profile.entries.forEach(function (entry) {
+          nextCorners.push({
+            x: cx,
+            y: cy,
+            w: cw,
+            h: ch,
+            r: entry.side === "left" ? rTL : rTR,
+            side: entry.side,
+            state: entry,
+          });
+        });
+      });
+      activeSnowCorners = nextCorners;
+    }
 
     function resize() {
       const rect = stageEl.getBoundingClientRect();
-      width = Math.max(120, Math.round(rect.width || stageEl.clientWidth || 360));
-      height = Math.max(200, Math.round(rect.height || stageEl.clientHeight || 640));
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const baseW = stageEl.clientWidth || rect.width || 360;
+      const baseH = stageEl.clientHeight || rect.height || 640;
+      width = Math.max(120, Math.round(baseW));
+      height = Math.max(200, Math.round(baseH));
+      domScaleX = baseW > 0 && rect.width > 0 ? rect.width / baseW : 1;
+      domScaleY = baseH > 0 && rect.height > 0 ? rect.height / baseH : 1;
+
+      const maxDpr = height > 2200 ? 1.5 : 2;
+      dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
+      const bufW = Math.min(4096, Math.max(1, Math.round(width * dpr)));
+      const bufH = Math.min(4096, Math.max(1, Math.round(height * dpr)));
+      const sx = bufW / width;
+      const sy = bufH / height;
+
+      canvas.width = bufW;
+      canvas.height = bufH;
+      ctx.setTransform(sx, 0, 0, sy, 0, 0);
+
+      if (frontCanvas && frontCtx) {
+        frontCanvas.width = bufW;
+        frontCanvas.height = bufH;
+        frontCtx.setTransform(sx, 0, 0, sy, 0, 0);
+        refreshSnowCorners();
+      }
     }
     resize();
 
@@ -69,6 +274,46 @@
       ro.observe(stageEl);
     } else {
       window.addEventListener("resize", resize);
+    }
+
+    let mo = null;
+    if (isSnowEffect && "MutationObserver" in window) {
+      mo = new MutationObserver(function () {
+        refreshSnowCorners();
+      });
+      mo.observe(stageEl, { childList: true, subtree: true });
+    }
+
+    function wipeSnowAt(nx, ny, vx, vy, wipeStrength) {
+      if (!isSnowEffect || !activeSnowCorners.length) return;
+      const now = performance.now();
+      for (let i = 0; i < activeSnowCorners.length; i++) {
+        const c = activeSnowCorners[i];
+        if (c.state.currentLevel <= 0.02) continue;
+        const w = Math.min(72, Math.max(24, c.w * c.state.widthRatio));
+        const h = c.state.maxHeight;
+        const hitLeft = c.side === "left" ? c.x - 18 : c.x + c.w - w - 18;
+        const hitRight = c.side === "left" ? c.x + w + 18 : c.x + c.w + 18;
+        const hitTop = c.y - h - 18;
+        const hitBottom = c.y + Math.min(c.h * 0.5, 28) + 18;
+
+        if (nx >= hitLeft && nx <= hitRight && ny >= hitTop && ny <= hitBottom) {
+          c.state.currentLevel = Math.max(0, c.state.currentLevel - wipeStrength);
+          c.state.lastWipedAt = now;
+          const puffCount = wipeStrength >= 0.28 ? 6 : 3;
+          for (let p = 0; p < puffCount; p++) {
+            brushPuffs.push({
+              x: nx + (Math.random() - 0.5) * 14,
+              y: ny + (Math.random() - 0.5) * 10,
+              vx: Math.max(-4.5, Math.min(4.5, vx * 0.22 + (Math.random() - 0.5) * 2.2)),
+              vy: Math.max(-3.5, Math.min(2.5, vy * 0.16 - 0.5 - Math.random() * 1.4)),
+              r: 1.4 + Math.random() * 2.3,
+              alpha: 0.92,
+            });
+          }
+          while (brushPuffs.length > 85) brushPuffs.shift();
+        }
+      }
     }
 
     function addBurst(x, y, forceCount) {
@@ -99,13 +344,19 @@
     let lastMoveStamp = 0;
     function onPointerMove(e) {
       const rect = stageEl.getBoundingClientRect();
-      const nx = e.clientX - rect.left;
-      const ny = e.clientY - rect.top;
+      const nx = (e.clientX - rect.left) / (domScaleX || 1);
+      const ny = (e.clientY - rect.top) / (domScaleY || 1);
       pointer.vx = nx - (pointer.x < 0 ? nx : pointer.x);
       pointer.vy = ny - (pointer.y < 0 ? ny : pointer.y);
       pointer.x = nx;
       pointer.y = ny;
       pointer.active = true;
+
+      if (isSnowEffect) {
+        const speed = Math.hypot(pointer.vx, pointer.vy);
+        wipeSnowAt(nx, ny, pointer.vx, pointer.vy, Math.min(0.42, 0.16 + speed * 0.014));
+      }
+
       const now = performance.now();
       if (now - lastMoveStamp > 48) {
         lastMoveStamp = now;
@@ -117,12 +368,16 @@
 
     function onPointerDown(e) {
       const rect = stageEl.getBoundingClientRect();
-      const nx = e.clientX - rect.left;
-      const ny = e.clientY - rect.top;
+      const nx = (e.clientX - rect.left) / (domScaleX || 1);
+      const ny = (e.clientY - rect.top) / (domScaleY || 1);
       pointer.x = nx;
       pointer.y = ny;
       pointer.active = true;
-      addBurst(nx, ny, 10);
+      if (isSnowEffect) {
+        wipeSnowAt(nx, ny, 0, -1.2, 0.34);
+      } else {
+        addBurst(nx, ny, 10);
+      }
     }
 
     function onPointerLeave() {
@@ -135,6 +390,7 @@
 
     // Initialize effect state particles
     const items = [];
+    const frontItems = [];
     if (effectName === "rain") {
       for (let i = 0; i < 64; i++) {
         items.push({
@@ -190,20 +446,29 @@
           color: i % 4 === 0 ? "#D6FF00" : "#38BDF8",
         });
       }
-    } else if (effectName === "confetti_flow" || effectName === "snow_crystal") {
-      const isSnow = effectName === "snow_crystal";
-      const total = isSnow ? 52 : 42;
-      for (let i = 0; i < total; i++) {
+    } else if (effectName === "confetti_flow") {
+      for (let i = 0; i < 42; i++) {
         items.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          r: isSnow ? 1.5 + Math.random() * 2.8 : 4 + Math.random() * 5,
-          vy: isSnow ? 0.7 + Math.random() * 1.4 : 1.1 + Math.random() * 1.8,
+          r: 4 + Math.random() * 5,
+          vy: 1.1 + Math.random() * 1.8,
           sway: Math.random() * Math.PI * 2,
           rot: Math.random() * Math.PI,
-          color: isSnow ? "#FFFFFF" : PALETTE[i % PALETTE.length],
+          color: PALETTE[i % PALETTE.length],
         });
       }
+    } else if (isSnowEffect) {
+      const areaFactor = Math.max(1, Math.min(2.4, (width * height) / 360000));
+      const backCount = Math.round(48 * areaFactor);
+      const frontCount = Math.round(24 * areaFactor);
+      for (let i = 0; i < backCount; i++) {
+        items.push(createFlakeParticle(width, height, false, true));
+      }
+      for (let i = 0; i < frontCount; i++) {
+        frontItems.push(createFlakeParticle(width, height, true, true));
+      }
+      refreshSnowCorners();
     } else if (effectName === "touch_ripple" || effectName === "touch_sparks") {
       for (let i = 0; i < 16; i++) {
         items.push({
@@ -224,6 +489,7 @@
       if (stopped) return;
       frame++;
       ctx.clearRect(0, 0, width, height);
+      if (frontCtx) frontCtx.clearRect(0, 0, width, height);
 
       if (effectName === "rain") {
         ctx.lineCap = "round";
@@ -345,8 +611,7 @@
             }
           }
         }
-      } else if (effectName === "confetti_flow" || effectName === "snow_crystal") {
-        const isSnow = effectName === "snow_crystal";
+      } else if (effectName === "confetti_flow") {
         for (let i = 0; i < items.length; i++) {
           const p = items[i];
           p.sway += 0.03;
@@ -359,16 +624,86 @@
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot + p.sway);
-          ctx.globalAlpha = isSnow ? 0.65 : 0.72;
+          ctx.globalAlpha = 0.72;
           ctx.fillStyle = p.color;
-          if (isSnow) {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r * 0.55);
-          }
+          ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r * 0.55);
           ctx.restore();
+        }
+      } else if (isSnowEffect) {
+        if (frame % 60 === 0) refreshSnowCorners();
+        const now = performance.now();
+        const wind = Math.sin(frame * 0.008) * 0.42 + Math.cos(frame * 0.0031) * 0.22;
+
+        // Back layer: falls behind buttons & cards
+        for (let i = 0; i < items.length; i++) {
+          const f = items[i];
+          f.sway += f.swaySpeed;
+          f.rot += f.rotSpeed;
+          f.y += f.vy;
+          f.x += f.vxBias + wind * 0.72 + Math.sin(f.sway) * f.swayAmp + (pointer.active ? (pointer.vx || 0) * 0.014 : 0);
+          if (f.y > height + 14) {
+            f.y = -12;
+            f.x = Math.random() * width;
+          }
+          if (f.x < -14) f.x = width + 14;
+          else if (f.x > width + 14) f.x = -14;
+          drawSnowflake(ctx, f, wind, false);
+        }
+
+        // Front layer: falls in front of buttons/cards + corner snow accumulation + wipe regrowth
+        if (frontCtx) {
+          for (let i = 0; i < activeSnowCorners.length; i++) {
+            const corner = activeSnowCorners[i];
+            if (corner.state.currentLevel < corner.state.targetLevel && now - corner.state.lastWipedAt > 4500) {
+              corner.state.currentLevel = Math.min(corner.state.targetLevel, corner.state.currentLevel + 0.0016);
+            }
+            drawCornerSnow(frontCtx, corner);
+          }
+
+          for (let i = 0; i < frontItems.length; i++) {
+            const f = frontItems[i];
+            f.sway += f.swaySpeed;
+            f.rot += f.rotSpeed;
+            f.y += f.vy;
+            f.x += f.vxBias + wind * 1.32 + Math.sin(f.sway) * f.swayAmp + (pointer.active ? (pointer.vx || 0) * 0.025 : 0);
+            if (f.y > height + 18) {
+              f.y = -14;
+              f.x = Math.random() * width;
+            }
+            if (f.x < -16) f.x = width + 16;
+            else if (f.x > width + 16) f.x = -16;
+
+            for (let c = 0; c < activeSnowCorners.length; c++) {
+              const corner = activeSnowCorners[c];
+              if (corner.state.currentLevel >= corner.state.targetLevel || now - corner.state.lastWipedAt <= 4500) continue;
+              const cw = Math.min(72, Math.max(24, corner.w * corner.state.widthRatio));
+              const cx = corner.side === "left" ? corner.x + cw * 0.5 : corner.x + corner.w - cw * 0.5;
+              if (Math.abs(f.x - cx) < cw * 0.65 && Math.abs(f.y - corner.y) < 4) {
+                corner.state.currentLevel = Math.min(corner.state.targetLevel, corner.state.currentLevel + 0.004);
+              }
+            }
+            drawSnowflake(frontCtx, f, wind, true);
+          }
+
+          for (let i = brushPuffs.length - 1; i >= 0; i--) {
+            const bp = brushPuffs[i];
+            bp.x += bp.vx;
+            bp.y += bp.vy;
+            bp.vy += 0.11;
+            bp.vx *= 0.97;
+            bp.alpha *= 0.94;
+            frontCtx.save();
+            frontCtx.globalAlpha = Math.max(0, bp.alpha);
+            frontCtx.fillStyle = "#FFFFFF";
+            frontCtx.shadowColor = "rgba(15, 28, 52, 0.16)";
+            frontCtx.shadowBlur = 2;
+            frontCtx.beginPath();
+            frontCtx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
+            frontCtx.fill();
+            frontCtx.restore();
+            if (bp.alpha < 0.05 || bp.y > height + 20) brushPuffs.splice(i, 1);
+          }
+          frontCtx.globalAlpha = 1;
         }
       } else if (effectName === "touch_ripple" || effectName === "touch_sparks") {
         if (effectName === "touch_ripple" && frame % 58 === 0) {
@@ -427,6 +762,7 @@
       if (rafId) cancelAnimationFrame(rafId);
       if (ro) ro.disconnect();
       else window.removeEventListener("resize", resize);
+      if (mo) mo.disconnect();
       stageEl.removeEventListener("pointermove", onPointerMove);
       stageEl.removeEventListener("pointerdown", onPointerDown);
       stageEl.removeEventListener("pointerleave", onPointerLeave);
