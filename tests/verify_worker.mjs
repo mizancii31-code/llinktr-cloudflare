@@ -467,6 +467,81 @@ async function run() {
   }
   console.log(`  [PASS] Description card + Location icon + Logo block + Instagram embed/image + Contact & Theme verified`);
 
+  // 10. Map Precision: !3d!4d Priority over Shifted @lat,lng, >160 Char URL Preservation, Real Geocoding, Manual Pin
+  const longMapsUrl =
+    "https://www.google.com/maps/place/Ornek+Magaza/@41.0200000,29.0100000,17z/data=!3m1!4b1!4m6!3m5!1s0x14cab9e7a7777c43:0x4c76cf3dcc8b330b!8m2!3d36.798451!4d36.519822!16s%2Fg%2F11c1234567";
+  assert(longMapsUrl.length > 180, "Test URL must exceed old 160-char truncation cap");
+
+  const mapRes1 = await req("/api/maps/resolve", {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: { query: longMapsUrl },
+  });
+  assert(mapRes1.status === 200, `/api/maps/resolve long URL status=${mapRes1.status}`);
+  const mapJson1 = await mapRes1.json();
+  assert(
+    Math.abs(Number(mapJson1.location?.lat) - 36.798451) < 0.0001 && Math.abs(Number(mapJson1.location?.lng) - 36.519822) < 0.0001,
+    `Expected exact !3d!4d pin (36.798451, 36.519822), got (${mapJson1.location?.lat}, ${mapJson1.location?.lng})`
+  );
+
+  const mapBlockRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "map",
+      title: "Tam Pin Mağaza",
+      config: {
+        map_mode: "single",
+        locations: [{ name: "Tam Pin Mağaza", query: longMapsUrl, color: "#EF4444" }],
+      },
+    },
+  });
+  assert(mapBlockRes.status === 201, `Map block create with long URL expected 201, got ${mapBlockRes.status}`);
+  const mapBlockJson = await mapBlockRes.json();
+  assert((mapBlockJson.block?.config?.query || "").length > 180, "Saved map query was truncated below 180 chars!");
+  assert(
+    Math.abs(Number(mapBlockJson.block?.config?.lat) - 36.798451) < 0.0001,
+    `Saved map block used shifted viewport instead of !3d!4d: lat=${mapBlockJson.block?.config?.lat}`
+  );
+
+  const geoRes = await req("/api/maps/resolve", {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: { query: "Aktepe, Barbaros Caddesi, Hassa, Hatay" },
+  });
+  assert(geoRes.status === 200, `/api/maps/resolve geocode status=${geoRes.status}`);
+  const geoJson = await geoRes.json();
+  const gLat = Number(geoJson.location?.lat);
+  const gLng = Number(geoJson.location?.lng);
+  assert(
+    geoJson.location?.source !== "city_preset" && gLat >= 36.68 && gLat <= 36.73 && gLng >= 36.45 && gLng <= 36.51,
+    `Expected exact Aktepe Barbaros street coords (~36.704, 36.487) from real geocoder, got (${gLat}, ${gLng}) via ${geoJson.location?.source}`
+  );
+
+  const manualPinRes = await req(`/api/pages/${pageId}/blocks`, {
+    method: "POST",
+    jar: jarUser,
+    csrf: userCsrf,
+    body: {
+      block_type: "map",
+      title: "Manuel Pin Mağaza",
+      config: {
+        map_mode: "single",
+        locations: [{ name: "Manuel Pin", query: "Hatay Merkez", color: "#3B82F6", pinned: true, lat: 36.799111, lng: 36.520222 }],
+      },
+    },
+  });
+  assert(manualPinRes.status === 201, `Manual pinned map expected 201, got ${manualPinRes.status}`);
+  const manualJson = await manualPinRes.json();
+  assert(
+    Math.abs(Number(manualJson.block?.config?.lat) - 36.799111) < 0.0001 && Math.abs(Number(manualJson.block?.config?.lng) - 36.520222) < 0.0001,
+    `Manual pin coordinates altered: (${manualJson.block?.config?.lat}, ${manualJson.block?.config?.lng})`
+  );
+  console.log(`  [PASS] Map precision (!3d!4d > @, >160 char URL, geocoder=${geoJson.location?.source} (${gLat}, ${gLng}), manual pin)`);
+
   console.log("ALL E2E CHECKS PASSED!");
 }
 

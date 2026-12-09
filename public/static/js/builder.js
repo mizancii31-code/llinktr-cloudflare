@@ -1052,9 +1052,19 @@
               name: l.name || "",
               query: l.query || "",
               color: l.color || "#EF4444",
+              lat: l.lat != null ? Number(l.lat) : null,
+              lng: l.lng != null ? Number(l.lng) : null,
+              pinned: Boolean(l.pinned),
             };
           })
-        : [{ name: b.title || "", query: cfg.query || "", color: cfg.pin_color || "#EF4444" }];
+        : [{
+            name: b.title || "",
+            query: cfg.query || "",
+            color: cfg.pin_color || "#EF4444",
+            lat: cfg.lat != null ? Number(cfg.lat) : null,
+            lng: cfg.lng != null ? Number(cfg.lng) : null,
+            pinned: Boolean(cfg.pinned),
+          }];
 
       let mapMode = cfg.map_mode === "multi" || initialLocs.length > 1 ? "multi" : "single";
       const modeTabs = window.LL.createEl("div", "map-mode-tabs");
@@ -1072,7 +1082,7 @@
       const addLocBtn = window.LL.createEl("button", "btn btn-outline btn-sm", "+ Yeni Mağaza Konumu Ekle");
       addLocBtn.type = "button";
       sec1.appendChild(addLocBtn);
-      sec1.appendChild(window.LL.createEl("div", "img-dim-hint", "Google Haritalar linki, maps.app.goo.gl kısa linki, enlem,boylam veya adres yazıp pin rengini seçebilirsiniz."));
+      sec1.appendChild(window.LL.createEl("div", "img-dim-hint", "Google Haritalar linki, maps.app.goo.gl kısa linki, enlem,boylam veya adres yazıp 'Konumu Bul' ya da haritada pini sürükleyerek tam noktayı seçebilirsiniz."));
 
       const PIN_SWATCHES = ["#EF4444", "#D6FF00", "#3B82F6", "#10B981", "#F59E0B", "#A855F7"];
 
@@ -1109,8 +1119,107 @@
           qInp.className = "input";
           qInp.type = "text";
           qInp.value = loc.query;
-          qInp.placeholder = "Örn. https://maps.app.goo.gl/... veya Kadıköy İstanbul";
-          qInp.addEventListener("input", function () { loc.query = qInp.value; onDirty(); });
+          qInp.placeholder = "Örn. https://maps.app.goo.gl/... veya açık adres / koordinat";
+          qInp.addEventListener("input", function () {
+            loc.query = qInp.value;
+            loc.pinned = false;
+            onDirty();
+          });
+
+          // Interactive Konumu Bul + Drag-to-Adjust Mini Map Controls
+          const ctrlRow = document.createElement("div");
+          ctrlRow.style.cssText = "display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px;";
+          const findBtn = window.LL.createEl("button", "btn btn-outline btn-xs", "Konumu Bul");
+          findBtn.type = "button";
+          const pickBtn = window.LL.createEl("button", "btn btn-outline btn-xs", "Haritada Pini Ayarla");
+          pickBtn.type = "button";
+          const coordBadge = window.LL.createEl(
+            "span",
+            "badge badge-muted",
+            loc.lat != null && loc.lng != null ? ((loc.pinned ? "Sabit Pin · " : "") + Number(loc.lat).toFixed(5) + ", " + Number(loc.lng).toFixed(5)) : "Henüz çözümlenmedi"
+          );
+          ctrlRow.appendChild(findBtn);
+          ctrlRow.appendChild(pickBtn);
+          ctrlRow.appendChild(coordBadge);
+
+          const pickerBox = document.createElement("div");
+          pickerBox.className = "hidden";
+          pickerBox.style.cssText = "width:100%; height:190px; border-radius:10px; overflow:hidden; margin-top:8px; border:1px solid var(--border);";
+
+          let pickerMap = null;
+          let pickerMarker = null;
+
+          function ensurePickerMap(latVal, lngVal) {
+            if (!window.L) return;
+            const cLat = Number(latVal) || 41.0082;
+            const cLng = Number(lngVal) || 28.9784;
+            if (!pickerMap) {
+              pickerMap = window.L.map(pickerBox, { zoomControl: true, scrollWheelZoom: false }).setView([cLat, cLng], 16);
+              window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap",
+              }).addTo(pickerMap);
+              pickerMarker = window.L.marker([cLat, cLng], { draggable: true }).addTo(pickerMap);
+              function syncFromLatLng(ll) {
+                loc.lat = Number(ll.lat.toFixed(6));
+                loc.lng = Number(ll.lng.toFixed(6));
+                loc.pinned = true;
+                coordBadge.textContent = "Sabit Pin · " + loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5);
+                onDirty();
+              }
+              pickerMarker.on("dragend", function () {
+                syncFromLatLng(pickerMarker.getLatLng());
+              });
+              pickerMap.on("click", function (ev) {
+                pickerMarker.setLatLng(ev.latlng);
+                syncFromLatLng(ev.latlng);
+              });
+            } else {
+              pickerMap.setView([cLat, cLng], 16);
+              if (pickerMarker) pickerMarker.setLatLng([cLat, cLng]);
+            }
+            setTimeout(function () {
+              try { pickerMap.invalidateSize(); } catch (_e) {}
+            }, 140);
+          }
+
+          pickBtn.addEventListener("click", function () {
+            const willShow = pickerBox.classList.contains("hidden");
+            pickerBox.classList.toggle("hidden", !willShow);
+            if (willShow) ensurePickerMap(loc.lat, loc.lng);
+          });
+
+          findBtn.addEventListener("click", async function () {
+            const rawQ = qInp.value.trim();
+            if (!rawQ) {
+              window.LL.showToast("Önce adres veya Google Haritalar linki girin.", "error");
+              return;
+            }
+            findBtn.disabled = true;
+            findBtn.textContent = "Aranıyor...";
+            try {
+              const res = await window.LL.apiJson("/api/maps/resolve", {
+                method: "POST",
+                body: JSON.stringify({ query: rawQ }),
+              }, csrf);
+              const found = res.location;
+              if (found) {
+                loc.lat = Number(found.lat);
+                loc.lng = Number(found.lng);
+                loc.pinned = true;
+                coordBadge.textContent = "Bulundu · " + loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5);
+                pickerBox.classList.remove("hidden");
+                ensurePickerMap(loc.lat, loc.lng);
+                onDirty();
+                window.LL.showToast("Konum doğrulandı! İsterseniz pini harita üzerinde sürükleyebilirsiniz.", "success");
+              }
+            } catch (err) {
+              window.LL.showToast(err.message || "Konum bulunamadı.", "error");
+            } finally {
+              findBtn.disabled = false;
+              findBtn.textContent = "Konumu Bul";
+            }
+          });
 
           const colorRow = window.LL.createEl("div", "pin-color-row");
           colorRow.appendChild(window.LL.createEl("span", "", "Pin Rengi:")).style.cssText = "font-size:0.78rem; color:var(--text-muted); margin-right:4px;";
@@ -1141,6 +1250,8 @@
 
           if (mapMode === "multi") row.appendChild(nameInp);
           row.appendChild(qInp);
+          row.appendChild(ctrlRow);
+          row.appendChild(pickerBox);
           row.appendChild(colorRow);
           locListEl.appendChild(row);
         });
@@ -1158,7 +1269,7 @@
         btnMulti.classList.add("active");
         btnSingle.classList.remove("active");
         if (initialLocs.length < 2) {
-          initialLocs.push({ name: "", query: "", color: "#3B82F6" });
+          initialLocs.push({ name: "", query: "", color: "#3B82F6", lat: null, lng: null, pinned: false });
         }
         renderMapLocations();
         onDirty();
@@ -1166,7 +1277,7 @@
       addLocBtn.addEventListener("click", function () {
         if (initialLocs.length >= 12) return;
         const nextCol = PIN_SWATCHES[initialLocs.length % PIN_SWATCHES.length];
-        initialLocs.push({ name: "", query: "", color: nextCol });
+        initialLocs.push({ name: "", query: "", color: nextCol, lat: null, lng: null, pinned: false });
         renderMapLocations();
         onDirty();
       });
@@ -1174,9 +1285,22 @@
       renderMapLocations();
       mapEditorState = {
         getState: function () {
+          function formatLoc(l, fallbackName) {
+            const out = {
+              name: (l.name || "").trim() || fallbackName,
+              query: (l.query || "").trim(),
+              color: l.color,
+            };
+            if (l.pinned && l.lat != null && l.lng != null) {
+              out.pinned = true;
+              out.lat = Number(l.lat);
+              out.lng = Number(l.lng);
+            }
+            return out;
+          }
           const list = mapMode === "single"
-            ? [{ name: fTitle.input.value.trim() || initialLocs[0].name, query: initialLocs[0].query.trim(), color: initialLocs[0].color }]
-            : initialLocs.map(function (l) { return { name: (l.name || "").trim() || "Mağaza", query: (l.query || "").trim(), color: l.color }; }).filter(function (l) { return Boolean(l.query); });
+            ? [formatLoc(initialLocs[0], fTitle.input.value.trim() || "Mağaza Konumu")]
+            : initialLocs.map(function (l) { return formatLoc(l, "Mağaza"); }).filter(function (l) { return Boolean(l.query); });
           return { map_mode: mapMode, locations: list };
         },
       };

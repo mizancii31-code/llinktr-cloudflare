@@ -75,9 +75,9 @@
     });
 
     if (latLngs.length > 1) {
-      map.fitBounds(window.L.latLngBounds(latLngs), { padding: [34, 34], maxZoom: 15 });
+      map.fitBounds(window.L.latLngBounds(latLngs), { padding: [34, 34], maxZoom: 16 });
     } else if (latLngs.length === 1) {
-      map.setView(latLngs[0], 15);
+      map.setView(latLngs[0], 16);
     }
 
     if (pillsWrap) {
@@ -89,7 +89,7 @@
           pillsWrap.querySelectorAll("[data-pin-idx]").forEach(function (b) {
             b.classList.toggle("active", b === btn);
           });
-          map.setView(hit.coords, 15, { animate: true });
+          map.setView(hit.coords, 16, { animate: true });
           hit.marker.openPopup();
         });
       });

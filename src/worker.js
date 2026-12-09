@@ -47,7 +47,15 @@ import {
   resolvePageTheme,
   TR_CITIES,
 } from "./db.js";
-import { parseMapEmbed, parseMapLocations, parseVideoEmbed, resolveShortMapUrl, validatePinColor } from "./embeds.js";
+import {
+  parseMapEmbed,
+  parseMapLocations,
+  parseVideoEmbed,
+  resolveMapLocation,
+  resolveMapLocations,
+  resolveShortMapUrl,
+  validatePinColor,
+} from "./embeds.js";
 import { generateQrSvg } from "./qr.js";
 import {
   renderAboutPage,
@@ -559,18 +567,7 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
       const rawLocs = cfg.locations;
       const mapMode = String(cfg.map_mode || "").trim().toLowerCase();
       if (Array.isArray(rawLocs) && rawLocs.length > 0) {
-        const expandedLocs = await Promise.all(
-          rawLocs.slice(0, 12).map(async (it) => {
-            if (!it || typeof it !== "object") return it;
-            const q = String(it.query || it.url || "").trim();
-            if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co)\//i.test(q)) {
-              const resolvedQ = await resolveShortMapUrl(q);
-              return { ...it, query: resolvedQ };
-            }
-            return it;
-          })
-        );
-        const locs = parseMapLocations(expandedLocs, cleanTitle);
+        const locs = await resolveMapLocations(rawLocs, cleanTitle);
         const first = locs[0];
         cleanUrl = first.external_url;
         cleanCfg = {
@@ -579,30 +576,35 @@ async function prepareBlockFields(blockType, title, subtitle, url, size, config 
           locations: locs,
           lat: first.lat,
           lng: first.lng,
+          pinned: Boolean(first.pinned),
           label: first.name,
           query: first.query,
           embed_url: first.embed_url,
           external_url: first.external_url,
         };
       } else {
-        let locInput = String(cfg.query || url || cleanSubtitle || cleanTitle);
-        if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co)\//i.test(locInput)) {
-          locInput = await resolveShortMapUrl(locInput);
-        }
+        const locInput = String(cfg.query || url || cleanSubtitle || cleanTitle);
         const pinCol = validatePinColor(cfg.pin_color, "#EF4444");
-        const mapInfo = parseMapEmbed(locInput);
+        const mapInfo = await resolveMapLocation(locInput, {
+          pinned: Boolean(cfg.pinned),
+          lat: cfg.lat,
+          lng: cfg.lng,
+          label: cleanTitle,
+        });
         cleanUrl = mapInfo.external_url;
         cleanCfg = {
           ...mapInfo,
           map_mode: "single",
           pin_color: pinCol,
-          query: locInput.slice(0, 160),
+          pinned: Boolean(cfg.pinned),
+          query: locInput.slice(0, 600),
           locations: [
             {
               name: cleanTitle,
-              query: locInput.slice(0, 160),
+              query: locInput.slice(0, 600),
               lat: mapInfo.lat,
               lng: mapInfo.lng,
+              pinned: Boolean(cfg.pinned),
               color: pinCol,
               external_url: mapInfo.external_url,
               embed_url: mapInfo.embed_url,
@@ -2171,6 +2173,20 @@ async function handleApi(path, method, request, url, env, db) {
         .run();
     }
     return jsonResponse({ ok: true, url: dataUrl });
+  }
+
+  if (path === "/api/maps/resolve" && method === "POST") {
+    const { user } = await requireUser(request, env);
+    if (!allowRate(`map_resolve:${user.id}`, 30, 300)) {
+      throw new ApiError(429, "Çok fazla konum arama isteği. Lütfen biraz bekleyin.");
+    }
+    const body = await readJsonBody(request);
+    try {
+      const location = await resolveMapLocation(body.query || "");
+      return jsonResponse({ ok: true, location });
+    } catch (err) {
+      throw new ApiError(400, err.message || "Konum çözümlenemedi.");
+    }
   }
 
   // --- Short Links ---

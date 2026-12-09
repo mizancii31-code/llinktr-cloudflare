@@ -1228,8 +1228,8 @@ export function renderBuilderPage({
     body,
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
-<script src="/static/js/map-renderer.js?v=7" defer></script>
-<script src="/static/js/builder.js?v=13" defer></script>`,
+<script src="/static/js/map-renderer.js?v=8" defer></script>
+<script src="/static/js/builder.js?v=14" defer></script>`,
   });
 }
 
@@ -1562,7 +1562,7 @@ export function renderPublicProfilePage({ page, blocks, theme, socialPlatforms, 
     body,
     scripts: `<script src="/static/vendor/leaflet/leaflet.min.js?v=1" defer></script>
 <script src="/static/js/bio-effects.js?v=2" defer></script>
-<script src="/static/js/map-renderer.js?v=7" defer></script>
+<script src="/static/js/map-renderer.js?v=8" defer></script>
 <script src="/static/js/public-profile.js?v=10" defer></script>`,
   });
 }
