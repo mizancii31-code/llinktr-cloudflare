@@ -817,12 +817,11 @@ export function renderAuthPage({ mode = "login", prefillSlug = "", baseUrl }) {
       </form>
       <p class="auth-subtitle" style="margin-top:16px; margin-bottom:0; text-align:center;">Zaten hesabın var mı? <a href="/giris" style="color:var(--lime); font-weight:700;">Giriş Yap</a></p>`
     : `<form id="login-form">
-        <div class="field"><label for="login-identifier">E-posta veya Kullanıcı Adı</label><input id="login-identifier" class="input" type="text" required placeholder="selin@llinktr.com"></div>
+        <div class="field"><label for="login-identifier">E-posta veya Kullanıcı Adı</label><input id="login-identifier" class="input" type="text" required placeholder="ornek@gmail.com"></div>
         <div class="field"><label for="login-password">Parola</label><input id="login-password" class="input" type="password" required placeholder="••••••••"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Panele Giriş Yap</button>
       </form>
-      <div class="alert alert-info" style="margin-top:16px; margin-bottom:0;"><strong>Demo Üye:</strong> <code>selin@llinktr.com</code> / <code>Demo!123456</code></div>
-      <p class="auth-subtitle" style="margin-top:14px; margin-bottom:0; text-align:center;">Hesabın yok mu? <a href="/kayit" style="color:var(--lime); font-weight:700;">Ücretsiz Kayıt Ol</a></p>`;
+      <p class="auth-subtitle" style="margin-top:16px; margin-bottom:0; text-align:center;">Hesabın yok mu? <a href="/kayit" style="color:var(--lime); font-weight:700;">Ücretsiz Kayıt Ol</a></p>`;
 
   const body = `${renderNavbar(null)}
 <main class="auth-shell">
